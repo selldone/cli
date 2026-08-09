@@ -1,5 +1,6 @@
 [![npm version](https://img.shields.io/npm/v/selldone-cli.svg)](https://www.npmjs.com/package/selldone-cli)
 ![License](https://img.shields.io/github/license/selldone/cli.svg)
+[![GitHub repository](https://img.shields.io/badge/GitHub-selldone%2Fcli-181717?logo=github)](https://github.com/selldone/cli)
 
 
 # Selldone CLI
@@ -61,7 +62,7 @@ npm install -g .
 
 ### Usage
 
-[![Watch the video](https://img.youtube.com/vi/UBwjxznQz0U/maxresdefault.jpg)](https://youtu.be/UBwjxznQz0U)
+[![Watch the Selldone CLI tutorial](_docs/images/selldone-cli-video-cover.png)](https://youtu.be/UBwjxznQz0U)
 
 
 To run `selldone`, navigate to the directory containing your Vue project and execute it:
@@ -80,12 +81,124 @@ selldone
 The script will guide you through the process of deploying your custom Layout. Follow the prompts to authenticate,
 build, and upload your project to Selldone.
 
+After deployment, view and manage your Layouts in the [Selldone Layouts dashboard](https://selldone.com/developer/layouts).
+
 ## Features
 
 - **Authentication**: Securely log in to your Selldone account via OAuth2.
 - **Build and Zip**: Automatically build your project and package it into a zip file.
 - **Upload**: Seamlessly upload your zip file to the Selldone platform.
 - **Version Control**: Ensure that each version of your Layout is unique and properly managed.
+
+## Layout deployment API
+
+The CLI checks that the requested version is available before uploading the built Layout. Both requests include
+`Authorization: Bearer <access_token>` and `Accept: application/json`.
+
+| Action | Endpoint | Content type | Required backend scope |
+| --- | --- | --- | --- |
+| Check version | `POST https://api.selldone.com/developer/layouts/check-version` | `application/json` | `SCOPE_SELLDONE_DEVELOPER_READ` |
+| Upload deployment | `POST https://api.selldone.com/developer/layouts/deploy` | `multipart/form-data` | `SCOPE_SELLDONE_DEVELOPER_WRITE` |
+
+### 1. Check version
+
+The request body contains:
+
+| Field | Type | Validation |
+| --- | --- | --- |
+| `package` | string | Required; 12–64 characters; must match `^[A-Za-z0-9.-]+$` |
+| `version` | string | Required; 1–64 characters; must match `^[A-Za-z0-9.-]+$` |
+
+```json
+{
+  "package": "com.example.layout",
+  "version": "1.0.0"
+}
+```
+
+When the version is available, the HTTP `200` response is:
+
+```json
+{
+  "success": true,
+  "version": "1.0.0",
+  "layout": null
+}
+```
+
+`layout` contains the existing Layout object when the package already exists, or `null` for a new package. A duplicate
+version returns an application-level error response:
+
+```json
+{
+  "error": true,
+  "error_msg": "Version is duplicated! Please change the version in the 'manifest.json' and try again.",
+  "layout": {}
+}
+```
+
+The shown API implementation also returns the duplicate result with HTTP `200`; consumers must therefore check
+`success` or `error` in the response body. Invalid parameters return HTTP `422` validation errors.
+
+### 2. Upload deployment
+
+The upload request is `multipart/form-data`. Let the HTTP client generate the multipart boundary.
+
+| Part | Type | Validation |
+| --- | --- | --- |
+| `manifest` | text containing JSON | Required and must contain valid JSON |
+| `file` | ZIP file | Required; ZIP MIME type; maximum `51,200 KiB` (50 MiB); must pass the ClamAV scan |
+
+The decoded `manifest` JSON uses this schema:
+
+| Field | Type | Validation |
+| --- | --- | --- |
+| `package` | string | Required; 12–64 characters; must match `^[A-Za-z0-9._-]+$` |
+| `version` | string | Required; 1–64 characters; must match `^[A-Za-z0-9._-]+$` |
+| `name` | string | Required; 8–255 characters |
+| `description` | string or `null` | Optional; include it as `null` when there is no description |
+| `storefront` | boolean | Required |
+| `backoffice` | boolean | Required |
+
+```json
+{
+  "package": "com.example.layout",
+  "version": "1.0.0",
+  "name": "Example Layout",
+  "description": null,
+  "storefront": true,
+  "backoffice": false
+}
+```
+
+For compatibility with the complete CLI flow, use lowercase letters, digits, dots, and hyphens in `package` and
+`version`. Although the upload validator accepts underscores, the version-check endpoint does not. The current CLI also
+requires at least one of `storefront` or `backoffice` to be `true`.
+
+A successful upload returns HTTP `200`:
+
+```json
+{
+  "success": true,
+  "message": "Layout uploaded successfully!",
+  "layout": {},
+  "deploy": {
+    "layout_id": 123
+  }
+}
+```
+
+`layout` and `deploy` are the serialized server-side model objects; their complete field sets may evolve. The CLI uses
+`deploy.layout_id` to print the Layout management URL. Before returning, the server creates or reuses the Layout,
+creates a new deployment, and sets the deployment version as `layout.version_beta`. Invalid multipart fields or manifest
+content return HTTP `422` validation errors. Decoded-manifest errors are returned as a field-keyed JSON error bag; the
+application's standard validation envelope is used for invalid top-level multipart fields.
+
+### Related shop Layout route
+
+`POST /shops/{shop_id}/layout` is routed to `ShopLayoutController::api_setShopLayout`, with `shop_id` as a path
+parameter. It is not called by the current CLI. The route declaration alone does not define its authorization scope,
+request body, response schema, or API host, so those details are intentionally not inferred here.
 
 
 ## Publish Package
