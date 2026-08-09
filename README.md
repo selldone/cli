@@ -90,6 +90,10 @@ After deployment, view and manage your Layouts in the [Selldone Layouts dashboar
 - **Upload**: Seamlessly upload your zip file to the Selldone platform.
 - **Version Control**: Ensure that each version of your Layout is unique and properly managed.
 
+## AI Agent Skills
+
+For AI coding agents: read [`package-selldone-storefront-layout`](.agents/skills/package-selldone-storefront-layout/SKILL.md) before building or packaging a storefront Layout. It defines the required build/ZIP structure and includes validation and packaging tools.
+
 ## Layout deployment API
 
 The CLI checks that the requested version is available before uploading the built Layout. Both requests include

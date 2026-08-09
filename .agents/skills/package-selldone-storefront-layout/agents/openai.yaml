@@ -1,0 +1,4 @@
+interface:
+  display_name: "Package Selldone Storefront Layout"
+  short_description: "Build and validate deployable layout ZIPs"
+  default_prompt: "Use $package-selldone-storefront-layout to build and validate a storefront layout ZIP for Selldone deployment."
