@@ -13,13 +13,12 @@
  */
 
 import fs from "fs";
-import archiver from "archiver";
+import yazl from "yazl";
 import {Upload} from "./upload.mjs";
 import Config from "./config.mjs";
 
 import {sizeLabel, step, success} from './console/console-extend.mjs';
-import {pipeline} from 'stream';
-import {promisify} from 'util';
+import {pipeline} from 'node:stream/promises';
 
 function collectFiles(directory) {
     const files = [];
@@ -49,22 +48,23 @@ export default class Zip {
         }
 
         // Include only the app tree. Vite also generates a top-level index.html for local use.
-        const archive = archiver('zip', {zlib: {level: 9}});
-        archive.on('warning', error => archive.destroy(error));
-        archive.append(Buffer.alloc(0), {name: 'app/', type: 'directory'});
+        const archive = new yazl.ZipFile();
+        archive.on('error', error => archive.outputStream.destroy(error));
+        archive.addEmptyDirectory('app/');
         if (!files.includes('dist/app/shop.css')) {
-            archive.append(Buffer.alloc(0), {name: 'app/shop.css'});
+            archive.addBuffer(Buffer.alloc(0), 'app/shop.css');
         }
         for (const path of files) {
-            archive.file(path, {name: path.slice('dist/'.length)});
+            archive.addFile(path, path.slice('dist/'.length), {compressionLevel: 9});
         }
 
-        const completed = promisify(pipeline)(archive, fs.createWriteStream(Config.BUILD_ZIP_PATH));
-        await Promise.all([archive.finalize(), completed]);
-        if (archive.pointer() > 50 * 1024 * 1024) {
+        archive.end();
+        const output = fs.createWriteStream(Config.BUILD_ZIP_PATH);
+        await pipeline(archive.outputStream, output);
+        if (output.bytesWritten > 50 * 1024 * 1024) {
             throw new Error('dist.zip exceeds the 50 MiB upload limit.');
         }
-        success(`dist.zip  (${sizeLabel(archive.pointer())})`);
+        success(`dist.zip  (${sizeLabel(output.bytesWritten)})`);
         await Upload.uploadZipFile(manifest);
     }
 }

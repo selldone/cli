@@ -13,7 +13,6 @@
  */
 
 import {Authentication} from "./authentication.mjs";
-import fetch from "node-fetch";
 
 export class Server {
     /**

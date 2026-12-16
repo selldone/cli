@@ -17,7 +17,7 @@ import Config from "./config.mjs";
 import {Authentication} from "./authentication.mjs";
 import fs from "fs";
 import FormData from 'form-data';
-import fetch from 'node-fetch';
+import {PassThrough} from 'node:stream';
 
 export class Upload {
     // ━━━━━━━━━━━━━━━━━━━━━━ Build & Upload to Selldone ━━━━━━━━━━━━━━━━━━━━━━
@@ -25,24 +25,32 @@ export class Upload {
     static async uploadZipFile(manifest) {
         step(4, 'Upload to Selldone');
         const formData = new FormData();
+        const size = fs.statSync(Config.BUILD_ZIP_PATH).size;
         const file = fs.createReadStream(Config.BUILD_ZIP_PATH);
-        formData.append('file', file);
+        formData.append('file', file, {knownLength: size});
         formData.append('manifest', JSON.stringify(manifest));
 
-        const finishProgress = uploadProgress(file, fs.statSync(Config.BUILD_ZIP_PATH).size);
+        // Native fetch needs an async iterable. Keep the multipart upload streaming.
+        const body = new PassThrough();
+        formData.on('error', error => body.destroy(error));
+        const finishProgress = uploadProgress(file, size);
         let response;
         try {
             response = await fetch(Config.SELLDONE_API_UPLOAD_URL, {
                 method: 'POST',
-                body: formData,
+                body: formData.pipe(body),
+                duplex: 'half',
                 headers: {
                     'Authorization': `Bearer ${Authentication.ACCESS_TOKEN}`,
                     'Accept': 'application/json',
+                    'Content-Length': String(formData.getLengthSync()),
                     ...formData.getHeaders()
                 }
             });
         } finally {
             finishProgress?.();
+            file.destroy();
+            body.destroy();
         }
 
         const data = await response.json().catch(() => null);

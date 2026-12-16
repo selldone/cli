@@ -2,6 +2,7 @@ import test, {after, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import {randomBytes} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -42,7 +43,11 @@ const server = http.createServer(async (req, res) => {
         assert.equal(req.url, '/upload');
         const form = await new Response(req, {headers: req.headers}).formData();
         submitted = JSON.parse(form.get('manifest'));
-        archive = Buffer.from(await form.get('file').arrayBuffer());
+        const file = form.get('file');
+        assert.equal(file.name, 'dist.zip');
+        assert.equal(file.type, 'application/zip');
+        archive = Buffer.from(await file.arrayBuffer());
+        assert.ok(Number(req.headers['content-length']) > archive.length);
         res.statusCode = status;
         body = upload;
     }
@@ -111,6 +116,20 @@ test('first private layout builds and uploads without Premium', async () => {
     assert.match(output.join(' '), /1\/4.*Check layout.*2\/4.*Build storefront.*3\/4.*Package files.*4\/4.*Upload to Selldone/);
     assert.match(output.join(' '), /Ready.*developer\/layouts\/42/);
     assert.doesNotMatch(output.join(' '), /now live/);
+});
+
+test('a large layout streams intact and includes fallback CSS', {timeout: 15000}, async t => {
+    fs.rmSync('dist/app/shop.css', {force: true});
+    fs.writeFileSync('dist/app/large.bin', randomBytes(1024 * 1024));
+    t.after(() => fs.unlinkSync('dist/app/large.bin'));
+    await deploy();
+    assert.equal(process.exitCode, 0, output.join('\n'));
+    assert.deepEqual(requests, ['/auth', '/check', '/upload']);
+    assert.ok(archive.length > 1024 * 1024);
+    assert.deepEqual(archive, fs.readFileSync('dist.zip'));
+    assert.ok(archive.includes('app/large.bin'));
+    assert.ok(archive.includes('app/shop.css'));
+    assert.equal(fs.existsSync('dist/app/shop.css'), false);
 });
 
 test('updates use the confirmed package and version even if the manifest changes during build', async () => {

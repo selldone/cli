@@ -15,7 +15,6 @@
 import path from "path";
 import os from "os";
 import fs from "fs";
-import fetch from "node-fetch";
 import open from "open";
 import express from "express";
 import crypto from "crypto";

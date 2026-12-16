@@ -25,7 +25,7 @@ Build a custom storefront on your computer, upload a version to [Selldone](https
 
 ## Quick start
 
-Use Node.js **24.12.0 or later** for the [reference Storefront](https://github.com/selldone/storefront). Install or update the CLI with npm.
+The CLI requires **Node.js 18 or later**. Use **Node.js 24.12.0 or later** for the [reference Storefront](https://github.com/selldone/storefront). Install or update the CLI with npm.
 
 ```sh
 npm install -g selldone-cli@latest

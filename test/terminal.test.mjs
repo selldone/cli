@@ -23,7 +23,7 @@ function render({width = 80, color = true, tty = true, term = 'xterm'} = {}) {
         ui.success('Upload accepted');
         ui.info('Line\\n\\x1b[2Jtest');
         ui.failure('Upload failed.', 'Check your connection.');
-    `], {encoding: 'utf8', env: {...process.env, TERM: term, NO_COLOR: color ? '' : '1', FORCE_COLOR: ''}});
+    `], {encoding: 'utf8', env: {...process.env, TERM: term, NO_COLOR: color ? '' : '1', FORCE_COLOR: undefined}});
     assert.equal(child.status, 0, child.stderr);
     return child.stdout + child.stderr;
 }
@@ -67,7 +67,7 @@ test('progress ends on its own line and stays within the terminal width', () => 
         file.emit('data', Buffer.alloc(4));
         finish();
         file.emit('data', Buffer.alloc(1));
-    `], {encoding: 'utf8', env: {...process.env, TERM: 'xterm', NO_COLOR: '1', FORCE_COLOR: ''}});
+    `], {encoding: 'utf8', env: {...process.env, TERM: 'xterm', NO_COLOR: '1', FORCE_COLOR: undefined}});
     assert.equal(child.status, 0, child.stderr);
     assert.match(child.stderr, /░.*0%\r.*█.*50%\r.*█.*100%\n$/);
     assert.ok(child.stderr.split('\r').every(line => line.length <= 32));
