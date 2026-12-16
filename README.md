@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="_docs/images/banner-cli.jpg" alt="Selldone CLI — build, package and deploy custom storefront Layouts" width="100%">
+  <img src="https://raw.githubusercontent.com/selldone/cli/ad7672078ec3377db5a399c19b05ee20c22a5f69/_docs/images/banner-cli.jpg" alt="Selldone CLI — build, package and deploy custom storefront Layouts" width="100%">
 </p>
 
 <p align="center">
@@ -40,7 +40,7 @@ selldone --version
 
 Run `selldone` to open the menu. Use the arrow keys to select an action and press Enter. **Deploy** is selected by default.
 
-![Selldone CLI menu with New project, Deploy, Layouts, Sign out and Exit](_docs/images/run-selldone-cli.png)
+![Selldone CLI menu with New project, Deploy, Layouts, Sign out and Exit](https://raw.githubusercontent.com/selldone/cli/ad7672078ec3377db5a399c19b05ee20c22a5f69/_docs/images/run-selldone-cli.png)
 
 ## Deploy your first layout
 
@@ -53,7 +53,7 @@ selldone deploy
 <details>
 <summary>See what to check before you type yes</summary>
 
-![The CLI asks for confirmation of the layout name, package and version](_docs/images/confirm-layout.png)
+![The CLI asks for confirmation of the layout name, package and version](https://raw.githubusercontent.com/selldone/cli/ad7672078ec3377db5a399c19b05ee20c22a5f69/_docs/images/confirm-layout.png)
 
 Check the account and package ID carefully. A new package takes another layout slot. To fix a field, type `no`, edit `manifest.json` and start again.
 
@@ -64,7 +64,7 @@ Check the account and package ID carefully. A new package takes another layout s
 3. **Package files.** It writes `dist.zip` from `dist/app/`. A top-level `dist/index.html` stays on your computer.
 4. **Upload to Selldone.** Wait for **Upload accepted**, then open the printed layout link.
 
-![The sample build completes, dist.zip uploads, and the CLI shows the accepted package and version](_docs/images/success-deploy-message.png)
+![The sample build completes, dist.zip uploads, and the CLI shows the accepted package and version](https://raw.githubusercontent.com/selldone/cli/ad7672078ec3377db5a399c19b05ee20c22a5f69/_docs/images/success-deploy-message.png)
 
 **What shoppers see changes when you save a layout selection.** Wait for the version to show **Ready** in [Developer → Layouts](https://selldone.com/developer/layouts). In your shop, open **Settings → Domain → Storefront → Default layout**, choose **Change layout → My layouts**, select the version and preview it. Check a product, cart and checkout on mobile before saving.
 
@@ -111,7 +111,7 @@ When **Layouts** shows **1 of 1 used**, keep your existing package ID in `manife
 <details>
 <summary>See one free layout with two versions</summary>
 
-![One of one slot used by Linen Studio, with stable version 1.0.1 and beta version 1.0.2](_docs/images/layout-versions.png)
+![One of one slot used by Linen Studio, with stable version 1.0.1 and beta version 1.0.2](https://raw.githubusercontent.com/selldone/cli/ad7672078ec3377db5a399c19b05ee20c22a5f69/_docs/images/layout-versions.png)
 
 </details>
 
@@ -169,4 +169,4 @@ Remove tokens, verification codes, customer data and private links from examples
 
 ## License
 
-See [LICENSE.md](LICENSE.md).
+[MIT License](https://github.com/selldone/cli/blob/master/LICENSE.md)

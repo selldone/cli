@@ -1,6 +1,6 @@
 {
   "name": "selldone-cli",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "description": "It's for ecommerce developers.Use this CLI to deploy your custom storefront layout to Selldone.",
   "main": "deploy.mjs",
   "type": "module",
@@ -33,7 +33,7 @@
     "url": "git+https://github.com/selldone/cli.git"
   },
   "homepage": "https://selldone.com",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "archiver": "^6.0.1",
     "express": "^4.18.2",
