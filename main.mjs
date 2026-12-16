@@ -18,131 +18,88 @@
 import {createRequire} from 'module';
 import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
-import inquirer from 'inquirer';
-import Config from "./src/config.mjs";
-import {Authentication} from "./src/authentication.mjs";
-import {ApiLayoutsList} from "./src/apis/api-layouts-list.mjs";
-import './src/console/console-extend.mjs';
+import Config from './src/config.mjs';
+import {Authentication} from './src/authentication.mjs';
+import {ApiLayoutsList} from './src/apis/api-layouts-list.mjs';
+import {choice, failure, header, info, interactive, question, success} from './src/console/console-extend.mjs';
 
+// Inquirer's color detection runs at import time and older versions ignore NO_COLOR.
+if (process.env.NO_COLOR || !interactive) process.env.FORCE_COLOR = '0';
+const version = createRequire(import.meta.url)('./package.json').version;
 
 const COMMAND_DEPLOY = 'deploy';
 const COMMAND_LOGIN = 'login';
 const COMMAND_LOGOUT = 'logout';
 const COMMAND_SHOW_LAYOUTS = 'show:layouts';
 const COMMAND_EXIT = 'exit';
-
 const COMMAND_CREATE_NEW_PROJECT = 'project:new';
 
 async function promptForCommand() {
-
-    const IS_LOGIN = Authentication.getAccessToken();
-
-    function fix(text){
-        const _arr=text.split('|')
-  return _arr[0].padEnd(20)+(_arr.length>1?_arr[1]:'')
-    }
-
-
-    const response = await inquirer.prompt([
-        {
-            type: 'list',
-            name: 'commandToRun',
-            message: 'Please select an action:',
-            choices: [
-                {value: COMMAND_CREATE_NEW_PROJECT, name: fix("New | Creat new layout project.")},
-
-                {value: COMMAND_DEPLOY, name: fix("Deploy | Build and upload your Vue storefront layout.")},
-
-
-
-                ...(IS_LOGIN ?
-                    // --------- Login User ---------
-                    [
-
-                        {value: COMMAND_SHOW_LAYOUTS, name: fix("Layouts | Show all layouts in your account.")},
-
-                        {
-                            value: COMMAND_LOGOUT,
-                            name: fix("Logout | Remove access token from your computer.")
-                        },
-
-
-                    ] :
-                    // --------- Guest ---------
-                    [
-                        {value: COMMAND_LOGIN, name: fix("Login | Login to your Selldone account.")}
-
-                    ]),
-
-                {value: COMMAND_EXIT, name: fix("Exit")}
-            ],
-            default: COMMAND_DEPLOY
-        }
-    ]);
-
-    console.log(`You selected: ${response.commandToRun}`);
-    return response.commandToRun;
+    const {default: inquirer} = await import('inquirer');
+    const signedIn = Authentication.getAccessToken();
+    const {command} = await inquirer.prompt([{
+        type: 'list',
+        name: 'command',
+        prefix: question,
+        message: 'Choose an action',
+        choices: [
+            choice(COMMAND_CREATE_NEW_PROJECT, '+', 'New project', 'Start from the Storefront template'),
+            choice(COMMAND_DEPLOY, '↑', 'Deploy', 'Build and upload a layout'),
+            ...(signedIn ? [
+                choice(COMMAND_SHOW_LAYOUTS, '≡', 'Layouts', 'View versions and capacity'),
+                choice(COMMAND_LOGOUT, '←', 'Sign out', 'Remove the saved login')
+            ] : [
+                choice(COMMAND_LOGIN, '→', 'Sign in', 'Connect your Selldone account')
+            ]),
+            choice(COMMAND_EXIT, '×', 'Exit')
+        ],
+        default: COMMAND_DEPLOY
+    }]);
+    return command;
 }
 
 async function runCommand(command) {
     switch (command) {
-
         case COMMAND_CREATE_NEW_PROJECT:
-            const _new_project = await import('./src/create-project/new-project.mjs');
-            await _new_project.run();
-            break;
-
-
+            return (await import('./src/create-project/new-project.mjs')).run();
         case COMMAND_DEPLOY:
-            const deploy = await import('./deploy.mjs');
-            await deploy.default();
-            break;
+            return (await import('./deploy.mjs')).default();
         case COMMAND_LOGOUT:
-            Authentication.logout()
-            process.exit(0);
+            Authentication.logout();
+            success('Signed out on this device.');
             break;
         case COMMAND_LOGIN:
-            await Authentication.auth(()=>{
-                console.log("🔐  You are logged in as: 🦋 "+Authentication.USER.name+" ("+Authentication.USER.email+")");
-                process.exit(0);
-            })
+            Authentication.auth(() => success(`Signed in as ${Authentication.USER.name}.`));
             break;
         case COMMAND_SHOW_LAYOUTS:
-            await ApiLayoutsList.getLayoutsList()
-            break;
-
+            return ApiLayoutsList.getLayoutsList();
         case COMMAND_EXIT:
-            process.exit(0);
-            break;
-        // Handle other commands here
-        default:
-            console.log(`Command '${command}' is not recognized.`);
             break;
     }
 }
 
-console.log("");
-console.log("▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆");
-console.log("🪅  Selldone® Business OS™ Storefront Project");
-console.log("The #1 operating system for fast-growing companies.");
-console.log("Visit: https://selldone.com");
-console.log("▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆");
-console.log("");
-
-const argv = yargs(hideBin(process.argv))
+const cli = yargs(hideBin(process.argv))
     .scriptName('selldone')
-    .version(createRequire(import.meta.url)('./package.json').version)
-    .command(COMMAND_DEPLOY, 'Build and upload your Vue storefront layout.')
+    .usage('Selldone Storefront CLI\n\n  selldone          Open the interactive menu')
+    .version(version)
+    .command(COMMAND_DEPLOY, 'Build and upload a storefront layout.')
     .boolean('debug')
-    .parse();
+    .strictCommands();
 
+const argv = cli.parse();
 if (argv.debug) {
     Config.InitDebugMode();
-    console.log("🐞  DEBUG MODE ENABLED!\n");
+    info(`Local debug mode, using ${Config.MANIFEST_PATH}`);
 }
 
-if (argv._[0] === COMMAND_DEPLOY) {
-    await runCommand(COMMAND_DEPLOY);
-} else if (!argv._.length) {
-    await runCommand(await promptForCommand());
+if (!argv._.length && (!process.stdin.isTTY || !process.stdout.isTTY)) {
+    cli.showHelp('log');
+} else {
+    header(version);
+    try {
+        await runCommand(argv._[0] || await promptForCommand());
+    } catch (error) {
+        failure('Could not complete the action.', error?.message);
+        process.exitCode = 1;
+    }
 }

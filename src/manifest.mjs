@@ -12,6 +12,7 @@
  * Tread carefully, for you're treading on dreams.
  */
 
+import {field, info, question, step} from './console/console-extend.mjs';
 import {Api} from "./api.mjs";
 import readline from "readline";
 import fs from "fs";
@@ -27,6 +28,7 @@ export default class Manifest {
     }
 
     static async checkManifest() {
+        step(1, 'Check layout');
         const manifest = this.ReadManifestFile();
         const packageCheck = this.validatePackage(manifest?.package);
         if (packageCheck !== true) throw new Error(packageCheck);
@@ -45,10 +47,13 @@ export default class Manifest {
             throw new Error('Set description to a string or null.');
         }
 
+        field('Layout', name);
+        field('Package', manifest.package);
+        field('Version', version);
         await Api.checkVersion(manifest.package, version);
-        const confirmed = await this.verifyWithUser(`Upload "${name}" (${manifest.package}) version ${version}? (yes/no): `);
+        const confirmed = await this.verifyWithUser('Upload version? (yes/no) ');
         if (!confirmed) {
-            console.log('Deployment cancelled.');
+            info('Deployment cancelled.');
             return null;
         }
         // Build settings and other local fields do not belong in the release manifest.
@@ -66,10 +71,7 @@ export default class Manifest {
                 input: process.stdin,
                 output: process.stdout
             });
-            console.log('');
-
-            rl.question('❓  ' + message, (answer) => {
-                console.log('');
+            rl.question(`${question}  ${message}`, (answer) => {
                 rl.close();
                 resolve(answer.toLowerCase() === 'yes');
             });

@@ -17,7 +17,6 @@ import Config from "./config.mjs";
 
 export class Api {
     static async checkVersion(packageName, version) {
-        console.log(`▶  Checking layout version [${version}]...`);
         const data = await Server.PostRequest(Config.SELLDONE_API_CHECK_VERSION_URL, {package: packageName, version});
         if (!data?.success || data.error) {
             throw new Error(data?.error_msg || data?.message || 'Could not verify the layout version.');

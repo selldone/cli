@@ -12,6 +12,7 @@
  * Tread carefully, for you're treading on dreams.
  */
 
+import {failure, info, step, success} from './console/console-extend.mjs';
 import {Authentication} from "./authentication.mjs";
 import Config from "./config.mjs";
 import {execSync} from "child_process";
@@ -31,20 +32,21 @@ export default class VueBuild {
                 throw new Error('Sign in before deploying a layout.');
             }
 
+            success(`Signed in as ${Authentication.USER.name || 'layout owner'}`);
             // Selldone checks package ownership and the account's layout quota on upload.
             const manifest = await Manifest.checkManifest();
             if (!manifest) return;
 
+            step(2, 'Build storefront');
             if (Config.DEBUG_MODE && fs.existsSync(Config.BUILD_ZIP_PATH)) {
-                console.log('🚧  Debug mode enabled. Skipping build.');
+                info('Debug mode, using the existing build.');
             } else {
-                console.log('▶  Building Vue project...');
                 execSync(`${await Package.GetPackageManager()} run build-production`, {stdio: 'inherit'});
             }
 
             await Zip.makeZipFile(manifest);
         } catch (error) {
-            console.error('❌  Deployment failed.', error?.error_msg || error?.message || 'Check the layout and try again.');
+            failure('Deployment failed.', error?.error_msg || error?.message || 'Check the layout and try again.');
             process.exitCode = 1;
         }
     }

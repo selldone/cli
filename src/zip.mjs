@@ -17,6 +17,7 @@ import archiver from "archiver";
 import {Upload} from "./upload.mjs";
 import Config from "./config.mjs";
 
+import {sizeLabel, step, success} from './console/console-extend.mjs';
 import {pipeline} from 'stream';
 import {promisify} from 'util';
 
@@ -40,6 +41,7 @@ function collectFiles(directory) {
 
 export default class Zip {
     static async makeZipFile(manifest) {
+        step(3, 'Package files');
         const files = fs.existsSync('dist/app') && fs.lstatSync('dist').isDirectory() && fs.lstatSync('dist/app').isDirectory()
             ? collectFiles('dist/app') : [];
         if (!files.includes('dist/app/shop.js') || !fs.statSync('dist/app/shop.js').size) {
@@ -62,7 +64,7 @@ export default class Zip {
         if (archive.pointer() > 50 * 1024 * 1024) {
             throw new Error('dist.zip exceeds the 50 MiB upload limit.');
         }
-        console.log(`✅  Zip file created (${archive.pointer()} total bytes).`);
+        success(`dist.zip  (${sizeLabel(archive.pointer())})`);
         await Upload.uploadZipFile(manifest);
     }
 }

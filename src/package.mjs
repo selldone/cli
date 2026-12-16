@@ -13,45 +13,30 @@
  */
 
 import inquirer from 'inquirer';
+import {question} from './console/console-extend.mjs';
 
 export class Package {
     // ━━━━━━━━━━━━━━━━━━━━━━ Detect yarn / npm ━━━━━━━━━━━━━━━━━━━━━━
+    static SCRIPT_AGENT = null;
 
-     static SCRIPT_AGENT = null;
     static async GetPackageManager() {
-        if(this.SCRIPT_AGENT) return this.SCRIPT_AGENT;
-        return this.SCRIPT_AGENT=await Package.getPackageManagerAsync();
+        if (this.SCRIPT_AGENT) return this.SCRIPT_AGENT;
+        return this.SCRIPT_AGENT = await this.getPackageManagerAsync();
     }
 
-// ━━━━━━━━━━━━━━━━━━━━━━ Detect yarn / npm ━━━━━━━━━━━━━━━━━━━━━━
+    static async getPackageManagerAsync() {
+        const agent = process.env.npm_config_user_agent;
+        if (agent?.startsWith('yarn')) return 'yarn';
+        if (agent?.startsWith('npm')) return 'npm';
 
-    static  getPackageManagerAsync() {
-        return new Promise(async (resolve, reject) => {
-            const userAgent = process.env.npm_config_user_agent;
-
-            if (userAgent) {
-                if (userAgent.startsWith('yarn')) {
-                    return resolve('yarn');
-                } else if (userAgent.startsWith('npm')) {
-                    return resolve('npm');
-                }
-            }
-            // Prompt the user to choose between npm and yarn
-
-            const response = await inquirer.prompt([
-                {
-                    type: 'list',
-                    name: 'packageManager',
-                    message: 'Unable to detect package manager. Please choose (npm/yarn):',
-                    choices: ['npm','yarn' ],
-                    default:'yarn'
-                }
-            ]);
-
-            console.log(`You selected: ${response.packageManager}`);
-            resolve(response.packageManager);
-        });
-
-
+        const {packageManager} = await inquirer.prompt([{
+            type: 'list',
+            name: 'packageManager',
+            prefix: question,
+            message: 'Package manager',
+            choices: ['npm', 'yarn'],
+            default: 'yarn'
+        }]);
+        return packageManager;
     }
 }

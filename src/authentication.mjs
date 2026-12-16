@@ -21,7 +21,7 @@ import express from "express";
 import crypto from "crypto";
 import Config from "./config.mjs";
 import {Server} from "./server.mjs";
-import readline from "readline";
+import {failure, info, interactive, question, success} from './console/console-extend.mjs';
 import {Html} from "./html/Html.mjs";
 
 
@@ -95,7 +95,7 @@ export class Authentication {
     static auth(callback) {
 
         // Step 1: Start OAuth2 Authentication Process
-        console.log('▶  Starting OAuth2 Authentication...');
+        info('Sign in to Selldone in your browser.');
 
 
         // Start a server to listen for the OAuth callback
@@ -135,33 +135,30 @@ export class Authentication {
                         await Authentication.check2FAStatus(async () => {
                             res.send( Html.HtmlOut('Authentication successful, you can close this window.','#009688'));
 
-                            console.log('✅  Authentication successful.');
                             Authentication.setAccessToken(data.access_token)
                             if (callback)
                                 await callback()
-                        })
-
-
+                        });
+                        if (!res.headersSent) res.send(Html.HtmlOut('Sign-in did not finish. Check your terminal.', '#D32F2F'));
                     } else {
-                        console.error('❌  Error getting access token:', data);
-                        res.send( Html.HtmlOut(`Failed to obtain access token. ${data}`,'#D32F2F'));
-                        process.exit(0);
+                        failure('Sign-in failed.', 'Run selldone and choose Sign in to try again.');
+                        res.send( Html.HtmlOut('Sign-in failed. Check your terminal.','#D32F2F'));
+                        process.exitCode = 1;
 
                     }
-                } catch (error) {
-                    console.error('❌  Error:', error);
-                    res.send( Html.HtmlOut(`An error occurred. ${error.message}`,'#D32F2F'));
-                    process.exit(0);
+                } catch {
+                    failure('Sign-in failed.', 'Check your connection and try again.');
+                    if (!res.headersSent) res.send(Html.HtmlOut('Sign-in failed. Check your terminal.', '#D32F2F'));
+                    process.exitCode = 1;
                 }
             } else {
-                console.error('❌  No code received in the callback.');
+                failure('Sign-in cancelled. No authorization code received.');
                 res.send( Html.HtmlOut('Authentication failed - no code received.','#D32F2F'));
-                process.exit(0);
+                process.exitCode = 1;
             }
         });
 
         const server = app.listen(Config.LOCAL_AUTH_SERVER_PORT, () => {
-            console.log(`▶  Listening for OAuth callback on http://localhost:${Config.LOCAL_AUTH_SERVER_PORT}`);
             // Open the Selldone login page [redirect back to http://localhost:3777/callback]
             open(`${Config.SELLDONE_SERVICE_URL}/developers/login?state=${state}`);
         });
@@ -175,88 +172,56 @@ export class Authentication {
      */
 
     static async check2FAStatus(callback) {
-        console.log('▶  Checking 2FA status...');
+        info('Checking sign-in...');
 
+        let data;
         try {
-            const data = await Server.GetRequest(Config.SELLDONE_2FA_CHECK_URL);
-            if (data.has_2fa) {
-                console.log('✅  2FA is enabled.');
-            } else {
-                console.log('❎  2FA is disabled.');
-            }
-
-            if (data.user) {
-                this.USER = data.user;
-                if (callback) await callback();
-                // Everything is ok!
-            } else {
-                await this.verify2FACode(callback);// Request user enter 2fa code
-            }
-        } catch (data) {
-            console.error('❌  Error:', data);
+            data = await Server.GetRequest(Config.SELLDONE_2FA_CHECK_URL);
+        } catch {
+            info('Could not verify the saved session. Please sign in again.');
             this.logout();
-            Authentication.auth(callback); //Request login again!
+            return Authentication.auth(callback);
         }
+
+        if (!data.user) return this.verify2FACode(callback);
+        this.USER = data.user;
+        if (callback) await callback();
     }
 
     /**
      * Verify 2FA code.
      * @return {Promise<void>}
      */
-    static verify2FACode(callback) {
+    static async verify2FACode(callback) {
+        const {default: inquirer} = await import('inquirer');
+        const {code} = await inquirer.prompt([{
+            type: 'password',
+            name: 'code',
+            prefix: question,
+            mask: interactive ? '•' : '*',
+            message: 'Verification code',
+            validate: value => /^\d{6}$/.test(value) || 'Enter all six digits.'
+        }]);
 
-        async function send3FACode(twoFactorCode) {
-
-            const response = await fetch(Config.SELLDONE_2FA_VERIFY_URL, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${Authentication.ACCESS_TOKEN}`,
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    code: twoFactorCode
-                })
-            });
-
-            const data = await response.json();
-
-            if (response.ok) {
-
-                if (data.success) {
-                    console.log('✅  2FA verification successful.');
-                    Authentication.USER = data.user;
-                    if (callback)
-                        await callback()
-
-                } else {
-                    console.log('⚠️ 2FA verification failed.');
-                    throw '🛑 2FA verification failed.';
-                }
-            } else {
-                console.error('❌  Error:', data);
-                throw `🛑 Failed to verify 2FA code. Status Code: ${response.status}`;
-            }
+        const response = await fetch(Config.SELLDONE_2FA_VERIFY_URL, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${Authentication.ACCESS_TOKEN}`,
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({code})
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || !data.user) {
+            failure('Verification failed.', 'Check your code and sign in again.');
+            process.exitCode = 1;
+            return;
         }
-
-        // Create readline interface for user input
-        const rl = readline.createInterface({
-            input: process.stdin,
-            output: process.stdout
-        });
-        rl.question('Enter the 6-digit 2FA code: ', async (twoFactorCode) => {
-            rl.close();
-            // Ensure the code is 6 digits
-            if (twoFactorCode.length === 6 && /^\d+$/.test(twoFactorCode)) {
-                await send3FACode(twoFactorCode);
-            } else {
-                throw '❌  Invalid code. Please enter a 6-digit number.';
-            }
-        });
-
-
+        success('Identity verified.');
+        Authentication.USER = data.user;
+        if (callback) await callback();
     }
-
 
     /**
      * Logout user.

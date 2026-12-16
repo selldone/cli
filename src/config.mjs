@@ -40,7 +40,6 @@ export default class Config {
     static InitDebugMode() {
         if (fs.existsSync("./manifest-debug.json")) {
             this.MANIFEST_PATH="./manifest-debug.json"
-            console.log("🚧  Debug mode enabled. Using manifest-debug.json");
         }
         Config.DEBUG_MODE = true;
 

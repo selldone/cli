@@ -31,6 +31,9 @@ const server = http.createServer(async (req, res) => {
     let body;
     if (req.url === '/auth') {
         body = {user};
+    } else if (req.url === '/verify') {
+        const input = await new Response(req).json();
+        body = input.code === '123456' ? {success: true, user: {name: 'Test shopper'}} : {success: false};
     } else if (req.url === '/check') {
         const input = await new Response(req).json();
         assert.deepEqual(input, {package: manifest.package, version: manifest.version});
@@ -49,6 +52,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const origin = 'http://127.0.0.1:' + server.address().port;
 Config.SELLDONE_2FA_CHECK_URL = origin + '/auth';
+Config.SELLDONE_2FA_VERIFY_URL = origin + '/verify';
 Config.SELLDONE_API_CHECK_VERSION_URL = origin + '/check';
 Config.SELLDONE_API_UPLOAD_URL = origin + '/upload';
 Authentication.auth = () => assert.fail('Unexpected login retry');
@@ -104,6 +108,7 @@ test('first private layout builds and uploads without Premium', async () => {
         assert.ok(archive.includes(entry), entry);
     }
     assert.ok(!archive.includes('index.html') && !archive.includes('dist/'));
+    assert.match(output.join(' '), /1\/4.*Check layout.*2\/4.*Build storefront.*3\/4.*Package files.*4\/4.*Upload to Selldone/);
     assert.match(output.join(' '), /Ready.*developer\/layouts\/42/);
     assert.doesNotMatch(output.join(' '), /now live/);
 });
@@ -157,6 +162,29 @@ test('connection failures are reported without a second login', async () => {
         Config.SELLDONE_API_UPLOAD_URL = url;
         process.exitCode = 0;
     }
+});
+
+test('the masked verification prompt requires six digits and server approval', async t => {
+    const {default: inquirer} = await import('inquirer');
+    let code = '000000';
+    t.mock.method(inquirer, 'prompt', async ([prompt]) => {
+        assert.equal(prompt.type, 'password');
+        assert.ok(prompt.mask);
+        assert.notEqual(prompt.validate('123'), true);
+        assert.equal(prompt.validate(code), true);
+        return {code};
+    });
+    user = null;
+    await deploy();
+    assert.deepEqual(requests, ['/auth', '/verify']);
+    assert.equal(process.exitCode, 1);
+    process.exitCode = 0;
+    code = '123456';
+    requests = [];
+    await deploy();
+    assert.equal(process.exitCode, 0);
+    assert.deepEqual(requests, ['/auth', '/verify', '/check', '/upload']);
+    assert.doesNotMatch(output.join(' '), /000000|123456/);
 });
 
 test('duplicate versions stop before confirmation', async () => {

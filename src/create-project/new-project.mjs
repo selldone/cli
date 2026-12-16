@@ -12,6 +12,7 @@
  * Tread carefully, for you're treading on dreams.
  */
 
+import {failure, info, question, success} from '../console/console-extend.mjs';
 import {execSync} from 'child_process';
 import {existsSync} from 'fs';
 import {readFile, readdir, stat, writeFile} from 'fs/promises';
@@ -56,11 +57,12 @@ export async function configureStorefrontBuild() {
 // Main function
 export async function run() {
     if (await checkIfFolderExists('storefront')) {
-        console.log("❌  The '/storefront' directory is exist in the current directory.");
-        process.exit(0)
+        failure('The storefront folder already exists.', 'Choose another directory or open the existing project.');
+        process.exitCode = 1;
+        return;
     }
 
-    console.log(`▶  Start creating new project...`);
+    info('Creating a storefront project...');
 
     const yarn_npm = await Package.GetPackageManager()
 
@@ -70,7 +72,7 @@ export async function run() {
     if (!isGhLoggedIn()) {
         ghLogin();
     } else {
-        console.log('Already logged in to GitHub CLI.');
+        success('Signed in to GitHub CLI.');
     }
 
     // Clone the repository and install dependencies
@@ -82,18 +84,21 @@ export async function run() {
 
     await configureStorefrontBuild();
 
-    // Ask user for package and name
+    info('Use 12 to 64 lowercase letters, digits or hyphens for the package ID.');
+    info('Keep this ID for future versions.');
     const answers = await inquirer.prompt([
         {
             type: 'input',
             name: 'package',
-            message: 'Choose a unique package ID (lowercase letters, digits and hyphens). Keep it for every version:',
+            prefix: question,
+            message: 'Package ID',
             validate: Manifest.validatePackage
         },
         {
             type: 'input',
             name: 'name',
-            message: 'Enter the name of the Layout:',
+            prefix: question,
+            message: 'Layout name',
             validate: function (value) {
                 if (value.length < 8 || value.length > 255) {
                     return 'The name must be between 8 and 255 characters.';
@@ -107,7 +112,8 @@ export async function run() {
     // Update manifest.json
     await updateManifest(answers.package, answers.name);
 
-    console.log('✅  Setup completed successfully.');
+    success('Storefront project created.');
+    info(`Run cd storefront, then ${yarn_npm} run serve to preview it.`);
 
 }
 
@@ -124,11 +130,10 @@ function isGhInstalled() {
 
 // Function to install 'gh'
 function installGh() {
-    console.log('▶  Installing GitHub CLI...');
     // For Unix-based systems (Linux, macOS)
     // This will vary based on the OS and might require different commands
     const platform = os.platform();
-    console.log('▶  Installing GitHub CLI...', platform);
+    info(`Installing GitHub CLI for ${platform}...`);
 
     try {
         if (platform === 'linux') {
@@ -141,14 +146,14 @@ function installGh() {
             // For Windows: This uses winget, Windows' package manager
             execSync('winget install --id GitHub.cli -e --source winget', {stdio: 'inherit'});
         } else {
-            console.error('Unsupported platform for automatic installation');
+            failure('Automatic GitHub CLI installation is unavailable on this platform.');
             process.exit(1);
         }
 
-        console.log('ℹ️  Please close the terminal and run the command again.');
+        info('Open a new terminal and run selldone again.');;
         process.exit(0);
     } catch (error) {
-        console.error('Failed to install GitHub CLI:', error);
+        failure('Could not install GitHub CLI.', error.message);
         process.exit(1);
     }
 }
@@ -167,7 +172,7 @@ function isGhLoggedIn() {
 
 // Function to trigger GitHub CLI login process
 function ghLogin() {
-    console.log('Initiating GitHub CLI login...');
+    info('Sign in to GitHub CLI.');
     execSync('gh auth login', {stdio: 'inherit'});
 }
 

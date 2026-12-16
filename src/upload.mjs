@@ -12,27 +12,24 @@
  * Tread carefully, for you're treading on dreams.
  */
 
+import {field, info, link, step, success, uploadProgress} from './console/console-extend.mjs';
 import Config from "./config.mjs";
 import {Authentication} from "./authentication.mjs";
 import fs from "fs";
 import FormData from 'form-data';
-import cliProgress from "cli-progress";
 import fetch from 'node-fetch';
 
 export class Upload {
     // ━━━━━━━━━━━━━━━━━━━━━━ Build & Upload to Selldone ━━━━━━━━━━━━━━━━━━━━━━
 
     static async uploadZipFile(manifest) {
-        console.log('▶  Uploading ZIP file...');
+        step(4, 'Upload to Selldone');
         const formData = new FormData();
         const file = fs.createReadStream(Config.BUILD_ZIP_PATH);
         formData.append('file', file);
         formData.append('manifest', JSON.stringify(manifest));
 
-        const bar = new cliProgress.SingleBar({barIncompleteChar: '.'}, cliProgress.Presets.rect);
-        bar.start(fs.statSync(Config.BUILD_ZIP_PATH).size, 0);
-        file.on('data', chunk => bar.increment(chunk.length));
-
+        const finishProgress = uploadProgress(file, fs.statSync(Config.BUILD_ZIP_PATH).size);
         let response;
         try {
             response = await fetch(Config.SELLDONE_API_UPLOAD_URL, {
@@ -45,7 +42,7 @@ export class Upload {
                 }
             });
         } finally {
-            bar.stop();
+            finishProgress?.();
         }
 
         const data = await response.json().catch(() => null);
@@ -55,8 +52,10 @@ export class Upload {
         }
 
         const id = data.deploy?.layout_id || data.layout?.id;
-        console.log(`✅  Upload accepted for ${manifest.package} version ${manifest.version}.`);
-        console.log('Wait for Ready, then select this version in your shop.');
-        console.log(`${Config.SELLDONE_SERVICE_URL}/developer/layouts${id ? '/' + id : ''}`);
+        success('Upload accepted');
+        field('Package', manifest.package);
+        field('Version', manifest.version);
+        info('Wait for Ready, then select this version in your shop.');
+        link(`${Config.SELLDONE_SERVICE_URL}/developer/layouts${id ? '/' + id : ''}`);
     }
 }

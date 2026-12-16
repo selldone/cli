@@ -19,38 +19,11 @@
 import {Authentication} from "./src/authentication.mjs";
 import VueBuild from "./src/vue-build.mjs";
 
-
-
-
 export default async function () {
+    const build = () => VueBuild.execBuild();
     if (Authentication.getAccessToken()) {
-        console.log('✅  You are already authenticated.');
-
-        await Authentication.check2FAStatus(async () => {
-            await VueBuild.execBuild()
-        })
-
+        await Authentication.check2FAStatus(build);
     } else {
-        Authentication.auth(async () => {
-
-                await VueBuild.execBuild()
-
-
-        })
+        Authentication.auth(build);
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
