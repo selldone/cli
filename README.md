@@ -156,12 +156,20 @@ The [Storefront](https://github.com/selldone/storefront) is the app you customiz
 In a clone of this CLI repository, run the following to install dependencies, exercise the offline test suite and inspect the command list.
 
 ```sh
-npm install
+npm ci
 npm test
 node main.mjs --help
 ```
 
 See the [contributing guide](https://github.com/selldone/.github/blob/main/CONTRIBUTING.md) and [code of conduct](https://github.com/selldone/.github/blob/main/CODE_OF_CONDUCT.md). [Report a reproducible issue](https://github.com/selldone/cli/issues) with your CLI version, operating system and a minimal example.
+
+### How releases work
+
+The [npm workflow](https://github.com/selldone/cli/actions/workflows/publish.yml) runs when a push to `master` changes `package.json`, `main.mjs`, `deploy.mjs`, `src/**/*.mjs`, `README.md` or `LICENSE.md`. It runs the tests and installs the packed CLI to check its version and help commands. Use **Run workflow** to test a change without publishing.
+
+By default, the workflow increments the patch version from npm's `latest`. To release a higher version, set it in `package.json` and update `package-lock.json` in the same commit. Automatic bumps happen in the runner's checkout. Run `npm view selldone-cli version` to see the published version.
+
+The publish job uses [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) and verifies the published tarball's integrity. If npm review is still pending, check [Versions](https://www.npmjs.com/package/selldone-cli?activeTab=versions) before retrying.
 
 ## Security
 
