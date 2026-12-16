@@ -19,65 +19,41 @@ import Config from "./config.mjs";
 
 
 export default class Manifest {
-    /**
-     * Check manifest.json file.
-     * @return {Promise<void>}
-     */
-    static async checkManifest() {
-
-        const manifestPath = Config.MANIFEST_PATH; // Path to the manifest.json file
-        // Check if the file exists
-        if (!fs.existsSync(manifestPath)) {
-            console.error('❌  Error: manifest.json does not exist.');
-            return;
+    static validatePackage(value) {
+        if (typeof value !== 'string' || value.length < 12 || value.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)) {
+            return 'Use 12–64 lowercase letters or digits with optional single hyphens between groups for package.';
         }
-
-        try {
-            // Read the file
-            const manifestData = fs.readFileSync(manifestPath, 'utf8');
-            // Parse the JSON
-            const manifest = JSON.parse(manifestData);
-
-            // Check for 'name' and 'version' fields
-            if (!manifest.name || !manifest.version) {
-                console.error('❌  Error: The manifest.json file is missing either the name or the version field.');
-                process.exit();
-            } else if (!manifest.storefront && !manifest.backoffice) {
-                console.error('❌  Error: One of the storefront or backoffice field is required in the manifest.json to be true. It cannot be false for both.');
-                process.exit();
-            } else if (manifest.name.lenght < 8 || manifest.name.lenght > 255) {
-                console.error('❌  Error: The name field in the manifest.json must be between 8 and 255 characters.');
-                process.exit();
-            } else if (!manifest.package || manifest.package.lenght < 12 || manifest.package.lenght > 64) {
-                console.error("❌  Error: The package field in the manifest.json must be between 12 and 64 characters. It's the unique identifier for your layout.");
-                process.exit();
-            } else if (!/^[a-z0-9\-.]+$/.test(manifest.package)) {
-                console.error(`❌  Error: The package field [${manifest.package}] in the manifest.json must be lowercase alphanumeric and can contain dashes, or dots.`);
-                process.exit();
-            } else if (!/^[a-z0-9\-.]+$/.test(manifest.version)) {
-                console.error(`❌  Error: The version field [${manifest.version}] in the manifest.json must be lowercase alphanumeric and can contain dashes, or dots.`);
-                process.exit();
-            } else {
-                await Api.checkVersion(manifest.package, manifest.version);
-
-
-                console.log(`✅  Layout name: ${manifest.name} ┃ version: ${manifest.version} ┃ package: ${manifest.package} ┃ support: ${manifest.storefront ? '🛍️ Storefront' : ''} ${manifest.backoffice ? '🏮Backoffice' : ''}`);
-
-                const isVerified = await this.verifyWithUser(`Is the name "${manifest.name}" and version "${manifest.version}" correct? (yes/no): `);
-                if (isVerified) {
-                    console.log('✅  User verified the information.');
-                } else {
-                    console.log('❌  User did not verify the information.');
-                    process.exit();
-                }
-
-            }
-        } catch (error) {
-            console.error('❌  Error reading or parsing manifest.json:', error);
-            process.exit();
-        }
+        return true;
     }
 
+    static async checkManifest() {
+        const manifest = this.ReadManifestFile();
+        const packageCheck = this.validatePackage(manifest?.package);
+        if (packageCheck !== true) throw new Error(packageCheck);
+
+        const {name, version, storefront, backoffice, description} = manifest;
+        if (typeof name !== 'string' || [...name.trim()].length < 8 || [...name].length > 255) {
+            throw new Error('The layout name must be between 8 and 255 characters.');
+        }
+        if (typeof version !== 'string' || version.length > 64 || !/^[a-z0-9]+(?:[-.][a-z0-9]+)*$/.test(version)) {
+            throw new Error('Use 1–64 lowercase letters or digits with single dots or hyphens between groups for version.');
+        }
+        if (typeof storefront !== 'boolean' || typeof backoffice !== 'boolean' || (!storefront && !backoffice)) {
+            throw new Error('Set storefront and backoffice to booleans. At least one must be true.');
+        }
+        if (description != null && typeof description !== 'string') {
+            throw new Error('Set description to a string or null.');
+        }
+
+        await Api.checkVersion(manifest.package, version);
+        const confirmed = await this.verifyWithUser(`Upload "${name}" (${manifest.package}) version ${version}? (yes/no): `);
+        if (!confirmed) {
+            console.log('Deployment cancelled.');
+            return null;
+        }
+        // Build settings and other local fields do not belong in the release manifest.
+        return {package: manifest.package, name, version, storefront, backoffice, description, assets: manifest.assets};
+    }
 
     /**
      * Verify with user.
@@ -102,20 +78,13 @@ export default class Manifest {
 
 
     static ReadManifestFile() {
-        const manifestPath = Config.MANIFEST_PATH; // Path to the manifest.json file
-        // Check if the file exists
-        if (!fs.existsSync(manifestPath)) {
-            throw '❌  Error: manifest.json does not exist.';
+        if (!fs.existsSync(Config.MANIFEST_PATH)) {
+            throw new Error(`${Config.MANIFEST_PATH} does not exist. Run selldone in the project root.`);
         }
-
         try {
-            // Read the file
-            const manifestData = fs.readFileSync(manifestPath, 'utf8');
-            // Parse the JSON
-            return  JSON.parse(manifestData);
-        } catch (error) {
-            throw `❌  Error reading or parsing manifest.json: ${error}`;
+            return JSON.parse(fs.readFileSync(Config.MANIFEST_PATH, 'utf8'));
+        } catch {
+            throw new Error(`Could not read valid JSON from ${Config.MANIFEST_PATH}.`);
         }
     }
-
 }

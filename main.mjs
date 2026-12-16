@@ -15,6 +15,7 @@
  */
 
 
+import {createRequire} from 'module';
 import yargs from 'yargs';
 import {hideBin} from 'yargs/helpers';
 import inquirer from 'inquirer';
@@ -128,25 +129,20 @@ console.log("Visit: https://selldone.com");
 console.log("▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆");
 console.log("");
 
-// Set up yargs
 const argv = yargs(hideBin(process.argv))
-    .command('deploy', 'Build and deploy your Vue storefront project [Layout].', async () => {
-        await runCommand('deploy');
-    })
+    .scriptName('selldone')
+    .version(createRequire(import.meta.url)('./package.json').version)
+    .command(COMMAND_DEPLOY, 'Build and upload your Vue storefront layout.')
+    .boolean('debug')
     .parse();
 
-let DEBUG = argv.debug; // Run:
-if (DEBUG) {
+if (argv.debug) {
     Config.InitDebugMode();
     console.log("🐞  DEBUG MODE ENABLED!\n");
 }
 
-
-// If no command provided, show the prompt
-if (argv._ && !argv._.length) {
-
-
-
-    const commandToRun = await promptForCommand();
-    await runCommand(commandToRun);
+if (argv._[0] === COMMAND_DEPLOY) {
+    await runCommand(COMMAND_DEPLOY);
+} else if (!argv._.length) {
+    await runCommand(await promptForCommand());
 }

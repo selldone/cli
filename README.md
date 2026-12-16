@@ -60,13 +60,13 @@ and wants a repeatable, one-command release process. After a deployment, you man
 ## Key features
 
 - **Interactive menu** — run `selldone` and choose New, Deploy, Layouts, Login, Logout or Exit.
-- **One-step deploy** — `selldone deploy` goes from source code to a live Layout version in one command.
+- **One-step deploy** — `selldone deploy` builds and uploads a new Layout version in one command.
 - **Secure sign-in** — OAuth2 login in your browser with a local callback on `http://localhost:3777/callback`.
 - **Two-factor authentication** — asks for your six-digit 2FA code when your account requires it.
 - **Manifest checks** — validates the `package`, `version`, `name`, `storefront` and `backoffice` fields before building.
 - **Version control** — asks Selldone to confirm the version is new before uploading, so every release is unique.
-- **Build and ZIP** — runs your `build-production` script with npm or yarn and packages the contents of `dist/`.
-- **Upload with progress** — uploads `dist.zip` with a progress bar and prints the Layout and deployment details.
+- **Build and ZIP** — runs your `build-production` script with npm or yarn and packages `dist/app/`.
+- **Upload with progress** — uploads `dist.zip` with a progress bar and prints a link to the Layout dashboard.
 - **Project scaffolding** — the **New** action clones the Storefront project and writes a fresh `manifest.json`.
 - **Packaging skill for coding agents** — a bundled skill with the Layout artifact contract, bundler recipes and validators.
 
@@ -83,8 +83,8 @@ and wants a repeatable, one-command release process. After a deployment, you man
 **Requirements**
 
 - Node.js 14 or later (see `engines` in `package.json`) and npm or yarn.
-- A Selldone account. Deploying Layouts requires a premium account (see [Premium requirement](#premium-requirement)).
-- A front-end project with a `manifest.json` in its root and a `build-production` script that writes the build to `dist/`.
+- A Selldone account. Your [first private Layout is free](#free-layout-and-account-limits).
+- A front-end project with a `manifest.json` in its root and a `build-production` script that writes `dist/app/shop.js`.
   The [Storefront](https://github.com/selldone/storefront) project already has both.
 
 **Install and deploy**
@@ -140,19 +140,17 @@ Actions in the interactive menu:
 
 1. **Authentication.** If a saved token exists, the CLI checks the 2FA status with it. Otherwise it starts the browser
    login (see [Authentication flow](#authentication-flow)).
-2. **Premium check.** Only premium accounts can deploy Layouts.
-3. **Manifest check.** The CLI reads `./manifest.json` and validates its fields.
-4. **Version check.** The CLI asks Selldone whether the `package` and `version` pair is still available.
-5. **Confirmation.** You confirm the name and version by typing `yes`.
-6. **Build.** The CLI runs `npm run build-production` or `yarn run build-production`. If it cannot detect your package
-   manager, it asks you to choose (default: yarn).
-7. **ZIP.** The contents of `dist/` (not the `dist/` folder itself) are compressed into `dist.zip` in the project root.
-8. **Upload.** `dist.zip` and the text of `manifest.json` are uploaded. On success the CLI prints the Layout and
-   deployment details and the management URL.
+2. **Manifest and version.** The CLI validates `manifest.json` and checks whether this package and version are available.
+3. **Confirmation.** Review the name, package and version, then type `yes`.
+4. **Build.** The CLI runs `npm run build-production` or `yarn run build-production`. If needed, it asks which to use.
+5. **Package.** Only `dist/app/` goes into `dist.zip`. Other output, including `dist/index.html`, stays local.
+6. **Upload.** Selldone checks ownership and available capacity. A rejected upload exits with a nonzero status.
+7. **Activate.** Open the printed Layout link and wait for **Ready**. Preview the version, then select it in each
+   shop where you want it to run. Uploading alone does not switch your shop to that version.
 
 ### manifest.json
 
-The CLI reads `manifest.json` from the project root and sends it with every upload. Example:
+The CLI reads the project’s `manifest.json` and sends the confirmed release fields with the ZIP.
 
 ```json
 {
@@ -167,46 +165,48 @@ The CLI reads `manifest.json` from the project root and sends it with every uplo
 
 | Field | Rule checked by the CLI before building | Rule checked by the server |
 |---|---|---|
-| `package` | Required; lowercase letters, digits, dashes and dots (`^[a-z0-9\-.]+$`) | 12–64 characters; unique identifier of your Layout |
-| `version` | Required; lowercase letters, digits, dashes and dots (`^[a-z0-9\-.]+$`) | 1–64 characters; must not be deployed before |
+| `package` | Lowercase letters and digits, optionally separated by single hyphens | 12–64 characters. Keep this ID across releases. |
+| `version` | Lowercase letters and digits, optionally separated by single dots or hyphens | 1–64 characters. Use a fresh version for each upload. |
 | `name` | Required | 8–255 characters |
 | `description` | — | String or `null` |
 | `storefront` | At least one of `storefront` or `backoffice` must be `true` | Boolean, required |
 | `backoffice` | At least one of `storefront` or `backoffice` must be `true` | Boolean, required |
 
-Keep `package` stable across releases and increase `version` for every deployment. A duplicate version stops the
-deployment with: *Version is duplicated! Please change the version in the 'manifest.json' and try again.*
+For example, after deploying `my-custom-storefront` at `1.0.0`, change only `version` to `1.0.1` for the next release.
 
 ### Build output requirements
-
-Selldone loads a Layout from fixed paths inside the uploaded ZIP. Your build must produce at least:
 
 ```text
 dist/
 └── app/
-    ├── shop.js     # unhashed ES-module entry, mounts into Selldone's #app element
-    └── shop.css    # primary stylesheet (may be empty)
+    ├── shop.js     # nonempty ES-module entry that mounts into #app
+    ├── shop.css    # primary stylesheet
+    └── js/         # optional chunks
 ```
 
-The ZIP must contain `app/`, `app/shop.js` and `app/shop.css` at its root, without a `dist/`, project or version
-folder above them, and must not exceed 50 MiB. After upload, `app/shop.js` is served from
-`https://layouts.selldone.com/<package>/<version>/app/shop.js`. The full rules, Vite/Rollup recipes and a validator are
-in the [Packaging Layouts](https://github.com/selldone/cli/wiki/Packaging-Layouts) wiki page.
+The ZIP starts at `app/` and must fit within 50 MiB. Keep assets and dynamic imports relative to the bundle.
+If the build has no stylesheet, the CLI supplies an empty `app/shop.css` in the archive.
 
-### Premium requirement
+**Existing Storefront projects.** If the stock Vite config writes to `dist/<version>/`, change
+`const VERSION_DIR = manifest.version;` to `const VERSION_DIR = "app";` and change
+`base: baseURL,` to `base: IS_PRODUCTION ? "./" : baseURL,` in `vite.config.ts`.
+Run the build and check the paths above. The **New** action applies these edits to the matching stock template.
+Running `selldone deploy` leaves your build configuration untouched.
 
-Deploying Layouts is a premium feature. When a non-premium account tries to deploy, the CLI stops with this message:
+### Free Layout and account limits
 
-> Only premium users can deploy layouts. Please upgrade your account to premium. It costs only $8 per month or $84 per year.
+Each account includes one private custom storefront Layout by default. You can upload new versions of that
+same package and assign it to multiple shops you manage. Versions and shop assignments do not use extra Layout slots.
+If you need separate packages, [Premium](https://selldone.com/shuttle/wallet/subscriptions) increases the default
+allowance. Selldone applies the quota set for your account when you upload.
 
-You can subscribe at [selldone.com/shuttle/wallet/subscriptions](https://selldone.com/shuttle/wallet/subscriptions).
-The CLI also notes that if you cannot subscribe, you can email Selldone once your Layout design is complete; free
-premium badges are offered to outstanding designers.
+See [Build and deploy a private custom layout](https://selldone.com/help/220-build-and-deploy-a-private-custom-layout)
+for a walkthrough of the dashboard, AI-assisted development, release management and shop assignment.
 
 ### Coding-agent skill
 
-For AI coding agents: read
-[`package-selldone-storefront-layout`](.agents/skills/package-selldone-storefront-layout/SKILL.md) before building or
+In a checkout of the CLI repository, read
+[`package-selldone-storefront-layout`](https://github.com/selldone/cli/blob/master/.agents/skills/package-selldone-storefront-layout/SKILL.md) before building or
 packaging a storefront Layout. It defines the required build and ZIP structure and includes validation and packaging
 tools:
 
@@ -236,12 +236,12 @@ The request body contains:
 
 | Field | Type | Validation |
 | --- | --- | --- |
-| `package` | string | Required; 12–64 characters; must match `^[A-Za-z0-9.-]+$` |
-| `version` | string | Required; 1–64 characters; must match `^[A-Za-z0-9.-]+$` |
+| `package` | string | 12–64 characters matching `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `version` | string | 1–64 characters matching `^[a-z0-9]+(?:[-.][a-z0-9]+)*$` |
 
 ```json
 {
-  "package": "com.example.layout",
+  "package": "my-custom-storefront",
   "version": "1.0.0"
 }
 ```
@@ -283,8 +283,8 @@ The decoded `manifest` JSON uses this schema:
 
 | Field | Type | Validation |
 | --- | --- | --- |
-| `package` | string | Required; 12–64 characters; must match `^[A-Za-z0-9._-]+$` |
-| `version` | string | Required; 1–64 characters; must match `^[A-Za-z0-9._-]+$` |
+| `package` | string | 12–64 characters matching `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
+| `version` | string | 1–64 characters matching `^[a-z0-9]+(?:[-.][a-z0-9]+)*$` |
 | `name` | string | Required; 8–255 characters |
 | `description` | string or `null` | Optional; include it as `null` when there is no description |
 | `storefront` | boolean | Required |
@@ -292,7 +292,7 @@ The decoded `manifest` JSON uses this schema:
 
 ```json
 {
-  "package": "com.example.layout",
+  "package": "my-custom-storefront",
   "version": "1.0.0",
   "name": "Example Layout",
   "description": null,
@@ -301,9 +301,7 @@ The decoded `manifest` JSON uses this schema:
 }
 ```
 
-For compatibility with the complete CLI flow, use lowercase letters, digits, dots, and hyphens in `package` and
-`version`. Although the upload validator accepts underscores, the version-check endpoint does not. The current CLI also
-requires at least one of `storefront` or `backoffice` to be `true`.
+Set at least one of `storefront` or `backoffice` to `true`. Keep build settings such as `deploy_server` and `deploy_path` local.
 
 A successful upload returns HTTP `200`:
 
@@ -318,17 +316,9 @@ A successful upload returns HTTP `200`:
 }
 ```
 
-`layout` and `deploy` are the serialized server-side model objects; their complete field sets may evolve. The CLI uses
-`deploy.layout_id` to print the Layout management URL. Before returning, the server creates or reuses the Layout,
-creates a new deployment, and sets the deployment version as `layout.version_beta`. Invalid multipart fields or manifest
-content return HTTP `422` validation errors. Decoded-manifest errors are returned as a field-keyed JSON error bag; the
-application's standard validation envelope is used for invalid top-level multipart fields.
-
-### Related shop Layout route
-
-`POST /shops/{shop_id}/layout` is routed to `ShopLayoutController::api_setShopLayout`, with `shop_id` as a path
-parameter. It is not called by the current CLI. The route declaration alone does not define its authorization scope,
-request body, response schema, or API host, so those details are intentionally not inferred here.
+The CLI uses `deploy.layout_id` to print the management URL. Upload acceptance and release readiness are separate.
+Check the returned `success` and `error` fields even on HTTP `200`. Invalid fields may produce HTTP `422`.
+A quota error when creating another package does not prevent uploading a new version of your existing Layout.
 
 ## Authentication flow
 

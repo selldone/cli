@@ -26,65 +26,26 @@ export default class VueBuild {
      * @return {Promise<void>}
      */
     static async execBuild() {
-
-        if (!Authentication.USER) return; // User should be logged in
-
-        if (!Authentication.IsPremium()) {
-            console.log(`🔐  You are logged in as: ${Authentication.USER.name} (${Authentication.USER.email})`);
-
-            console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-            console.log(`❌   Only premium users can deploy layouts. Please upgrade your account to premium. It costs only $8 per month or $84 per year.`);
-            console.log(`Subscribe here: ${Config.SELLDONE_SERVICE_URL}/shuttle/wallet/subscriptions`);
-            console.log(`🎈  If you're unable to subscribe as a premium user, simply send us an email once you've completed your layout design. We'll offer free premium badges to the most outstanding designers.`);
-            console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-
-            process.exit();
-
-        } else {
-            console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-            console.log(`🔐  You are logged in as: 🦋 ${Authentication.USER.name} (${Authentication.USER.email})`);
-            console.log(`You're a premium user. You can deploy layouts for free.`);
-            console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-
-        }
-
-
-        await Manifest.checkManifest()
-
-
-        // TEST!
-        if (
-            Config.DEBUG_MODE && fs.existsSync(Config.BUILD_ZIP_PATH)
-            //  true
-        ) {
-            console.log('🚧  Debug mode enabled. Skipping build.');
-            await Zip.makeZipFile();
-            return;
-        }
-
-
-        console.log("");
-        console.log("✨  Start building Selldone® Business OS™ Storefront Layout...");
-        console.log("");
-
-
         try {
-            console.log('▶  Building Vue project...');
-
-            const stdout = execSync(`${await Package.GetPackageManager()} run build-production`, {encoding: 'utf-8'});
-            console.log('Build stdout:', stdout);
-            console.log('✅  Vue project built successfully.');
-
-            // Proceed to make zip output
-            await Zip.makeZipFile();
-        } catch (error) {
-            console.error(`❌  Build error: ${error.message}`);
-            if (error.stderr) {
-                console.error(`❌  Build stderr: ${error.stderr}`);
+            if (!Authentication.USER || !Authentication.ACCESS_TOKEN) {
+                throw new Error('Sign in before deploying a layout.');
             }
+
+            // Selldone checks package ownership and the account's layout quota on upload.
+            const manifest = await Manifest.checkManifest();
+            if (!manifest) return;
+
+            if (Config.DEBUG_MODE && fs.existsSync(Config.BUILD_ZIP_PATH)) {
+                console.log('🚧  Debug mode enabled. Skipping build.');
+            } else {
+                console.log('▶  Building Vue project...');
+                execSync(`${await Package.GetPackageManager()} run build-production`, {stdio: 'inherit'});
+            }
+
+            await Zip.makeZipFile(manifest);
+        } catch (error) {
+            console.error('❌  Deployment failed.', error?.error_msg || error?.message || 'Check the layout and try again.');
+            process.exitCode = 1;
         }
-
-
     }
-
 }

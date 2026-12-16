@@ -22,94 +22,41 @@ import fetch from 'node-fetch';
 export class Upload {
     // ━━━━━━━━━━━━━━━━━━━━━━ Build & Upload to Selldone ━━━━━━━━━━━━━━━━━━━━━━
 
-    /**
-     * Upload ZIP file to Selldone.
-     * @return {Promise<void>}
-     */
-    static async uploadZipFile() {
-
-
+    static async uploadZipFile(manifest) {
         console.log('▶  Uploading ZIP file...');
-
-
-        // Check if the file exists
-        if (!fs.existsSync(Config.BUILD_ZIP_PATH)) {
-            throw `❌  Error: ${Config.BUILD_ZIP_PATH} does not exist.`
-        }
-        if (!fs.existsSync(Config.MANIFEST_PATH)) {
-            throw `❌  Error: ${Config.MANIFEST_PATH} does not exist.`
-        }
-
         const formData = new FormData();
-        formData.append('file', fs.createReadStream(Config.BUILD_ZIP_PATH));
-        formData.append('manifest', fs.readFileSync(Config.MANIFEST_PATH, 'utf8'));
+        const file = fs.createReadStream(Config.BUILD_ZIP_PATH);
+        formData.append('file', file);
+        formData.append('manifest', JSON.stringify(manifest));
 
-        const totalSize = fs.statSync(Config.BUILD_ZIP_PATH).size; // Get total size of the file
+        const bar = new cliProgress.SingleBar({barIncompleteChar: '.'}, cliProgress.Presets.rect);
+        bar.start(fs.statSync(Config.BUILD_ZIP_PATH).size, 0);
+        file.on('data', chunk => bar.increment(chunk.length));
 
-
-        // create a new progress bar instance and use shades_classic theme
-        const bar1 = new cliProgress.SingleBar({barIncompleteChar: '.'}, cliProgress.Presets.rect);
-        // start the progress bar with a total value of 200 and start value of 0
-        bar1.start(totalSize, 0);
-
-        let uploaded = 0;
-        formData.on('data', chunk => {
-            uploaded += chunk.length;
-            // update the current value in your application..
-            bar1.update(uploaded);
-        });
-
-
+        let response;
         try {
-            const response = await fetch(Config.SELLDONE_API_UPLOAD_URL, {
+            response = await fetch(Config.SELLDONE_API_UPLOAD_URL, {
                 method: 'POST',
                 body: formData,
                 headers: {
                     'Authorization': `Bearer ${Authentication.ACCESS_TOKEN}`,
                     'Accept': 'application/json',
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:85.0) Gecko/20100101 Firefox/85.0',
-
-                    ...formData.getHeaders() // Include the multipart headers
+                    ...formData.getHeaders()
                 }
             });
-
-            // stop the progress bar
-            bar1.stop();
-
-           try{
-               const data = await response.json();
-
-
-
-            if (data?.success) {
-                console.log('✅  Upload successful.', `${data.message}`);
-                console.log('');
-                console.table('▼ Layout');
-                console.tableWithReadableHeaders(data.layout);
-                console.table('▼ Deploy');
-                console.tableWithReadableHeaders(data.deploy);
-                console.log('');
-
-                console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-                console.log("🎉  DONE!  🎉");
-                console.log("✨  Your project is now live on Selldone.");
-                console.log(`Please visit: ${Config.SELLDONE_SERVICE_URL}/developer/layouts/${data.deploy?.layout_id}`);
-                console.log("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
-                console.log('');
-                console.log('');
-            } else {
-                console.error('Error:', data);
-                throw `🛑 Failed to upload file. Status Code: ${response.status}`;
-            }
-
-           }catch (e) {
-               console.log('❌  Error in received response',await response.text());
-               throw e
-           }
-
-        } catch (error) {
-            console.error('❌  Upload error:', error);
+        } finally {
+            bar.stop();
         }
 
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.success || data.error) {
+            const details = response.status === 422 ? Object.values(data?.errors || data || {}).find(Array.isArray)?.[0] : null;
+            throw new Error(data?.error_msg || details || data?.message || `Upload failed (HTTP ${response.status}).`);
+        }
+
+        const id = data.deploy?.layout_id || data.layout?.id;
+        console.log(`✅  Upload accepted for ${manifest.package} version ${manifest.version}.`);
+        console.log('Wait for Ready, then select this version in your shop.');
+        console.log(`${Config.SELLDONE_SERVICE_URL}/developer/layouts${id ? '/' + id : ''}`);
     }
 }

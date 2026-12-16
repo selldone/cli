@@ -15,30 +15,12 @@
 import {Server} from "./server.mjs";
 import Config from "./config.mjs";
 
-export class Api{
-    /**
-     * Check version in manifest is unique
-     * @return {Promise<void>}
-     */
-   static async checkVersion(_package, _version) {
-        console.log(`▶  Checking layout version [${_version}] in the manifest...`);
-
-        try {
-            const data = await Server.PostRequest(Config.SELLDONE_API_CHECK_VERSION_URL, {package: _package, version: _version});
-            if (data.error) {
-                console.error('❌  Error:', data.error_msg);
-                if (data.layout) console.log(`Please visit: ${Config.SELLDONE_SERVICE_URL}/developer/layouts/${data.layout.id}`);
-                process.exit()
-            } else {
-                console.log('❎  Version is valid!');
-            }
-        } catch (data) {
-            console.error('❌  Error:', data);
-            process.exit()
-
+export class Api {
+    static async checkVersion(packageName, version) {
+        console.log(`▶  Checking layout version [${version}]...`);
+        const data = await Server.PostRequest(Config.SELLDONE_API_CHECK_VERSION_URL, {package: packageName, version});
+        if (!data?.success || data.error) {
+            throw new Error(data?.error_msg || data?.message || 'Could not verify the layout version.');
         }
     }
-
-
-
 }

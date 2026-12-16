@@ -245,11 +245,11 @@ export class Authentication {
             output: process.stdout
         });
         rl.question('Enter the 6-digit 2FA code: ', async (twoFactorCode) => {
+            rl.close();
             // Ensure the code is 6 digits
             if (twoFactorCode.length === 6 && /^\d+$/.test(twoFactorCode)) {
                 await send3FACode(twoFactorCode);
             } else {
-                rl.close();
                 throw '❌  Invalid code. Please enter a 6-digit number.';
             }
         });
@@ -267,11 +267,4 @@ export class Authentication {
         Authentication.setAccessToken(null);
         return true;
     }
-
-    // ━━━━━━━━━━━━━━━━━━━━━━ Helpers ━━━━━━━━━━━━━━━━━━━━━━
-
-    static IsPremium() {
-        return !!Authentication.USER?.premium
-    }
 }
-

@@ -13,7 +13,8 @@
  */
 
 import {execSync} from 'child_process';
-import {readdir, stat, writeFile} from 'fs/promises';
+import {existsSync} from 'fs';
+import {readFile, readdir, stat, writeFile} from 'fs/promises';
 import inquirer from 'inquirer';
 import Config from "../config.mjs";
 import Manifest from "../manifest.mjs";
@@ -38,6 +39,18 @@ async function updateManifest(packageName, name) {
 
 
     await writeFile(Config.MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+}
+
+// Only adapt the stock Vite template in a newly cloned project.
+export async function configureStorefrontBuild() {
+    const path = 'vite.config.ts';
+    if (!existsSync(path)) return;
+    const source = await readFile(path, 'utf8');
+    if (!source.includes('const VERSION_DIR = manifest.version;') || !source.includes('base: baseURL,')) return;
+
+    const config = source.replace('const VERSION_DIR = manifest.version;', 'const VERSION_DIR = "app";')
+        .replace('base: baseURL,', 'base: IS_PRODUCTION ? "./" : baseURL,');
+    await writeFile(path, config);
 }
 
 // Main function
@@ -65,23 +78,17 @@ export async function run() {
     // Change directory to 'storefront'
     process.chdir('./storefront');
     execSync(`${yarn_npm} install`, {stdio: 'inherit'});
-    execSync(`${yarn_npm} setup`, {stdio: 'inherit'});
+    execSync(`${yarn_npm} run setup`, {stdio: 'inherit'});
+
+    await configureStorefrontBuild();
 
     // Ask user for package and name
     const answers = await inquirer.prompt([
         {
             type: 'input',
             name: 'package',
-            message: 'Please enter the unique package name for the Layout. Do not change the package after first publish to Selldone. The name should consist only of lowercase alphanumeric characters and can include dashes (-) or dots (.):',
-            validate: function (value) {
-                if (value.length < 12 || value.length > 64) {
-                    return 'The package must be between 12 and 64 characters.';
-                } else if (!/^[a-z0-9\-.]+$/.test(value)) {
-                    return 'The package must be lowercase alphanumeric and can contain dashes, or dots.';
-                } else {
-                    return true;
-                }
-            }
+            message: 'Choose a unique package ID (lowercase letters, digits and hyphens). Keep it for every version:',
+            validate: Manifest.validatePackage
         },
         {
             type: 'input',
@@ -178,5 +185,3 @@ async function checkIfFolderExists(folderPath) {
         throw error;
     }
 }
-
-
