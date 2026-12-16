@@ -3,404 +3,170 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/selldone-cli"><img src="https://img.shields.io/npm/v/selldone-cli?style=flat-square&color=8566e3&label=npm" alt="npm"></a>
-  <a href="https://www.npmjs.com/package/selldone-cli"><img src="https://img.shields.io/npm/dm/selldone-cli?style=flat-square&color=88b337" alt="downloads"></a>
-  <a href="LICENSE.md"><img src="https://img.shields.io/github/license/selldone/cli?style=flat-square" alt="License"></a>
-  <a href="https://github.com/selldone/cli/wiki"><img src="https://img.shields.io/badge/docs-wiki-1fc8a9?style=flat-square" alt="Docs"></a>
-  <a href="https://selldone.com"><img src="https://img.shields.io/badge/selldone.com-Business%20OS-f39f37?style=flat-square" alt="Selldone"></a>
+  <a href="https://www.npmjs.com/package/selldone-cli"><img src="https://img.shields.io/npm/v/selldone-cli?style=flat-square&color=7455c8&label=npm" alt="Latest npm version"></a>
+  <a href="https://www.npmjs.com/package/selldone-cli"><img src="https://img.shields.io/npm/dm/selldone-cli?style=flat-square&color=257865" alt="Monthly downloads"></a>
+  <a href="https://github.com/selldone/cli/wiki"><img src="https://img.shields.io/badge/docs-CLI%20wiki-116a86?style=flat-square" alt="CLI wiki"></a>
+  <a href="https://selldone.com"><img src="https://img.shields.io/badge/selldone.com-Business%20OS-34304c?style=flat-square" alt="Selldone Business OS"></a>
 </p>
 
 <p align="center">
-  <b>The command-line tool that logs you in, builds, packages and deploys your custom storefront Layout to Selldone.</b><br>
-  <a href="https://github.com/selldone/cli/wiki">Documentation</a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="https://github.com/selldone">Ecosystem</a> ·
-  <a href="https://selldone.com">Selldone.com</a> ·
-  <a href="https://github.com/selldone/cli/issues">Report an issue</a>
+  <a href="https://selldone.com/help/220-build-and-deploy-a-private-custom-layout">Visual guide</a> ·
+  <a href="https://selldone.com/developer/layouts">My layouts</a> ·
+  <a href="https://github.com/selldone/cli/wiki/AI-and-MCP">Build with AI</a> ·
+  <a href="https://github.com/selldone/cli/wiki/FAQ">Troubleshooting</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/selldone/storefront">Storefront</a> ·
-  <a href="https://github.com/selldone/pagebuilder">Page Builder</a> ·
-  <a href="https://github.com/selldone/components">Components</a> ·
-  <a href="https://github.com/selldone/storefront-sdk">Storefront SDK</a> ·
-  <a href="https://github.com/selldone/backoffice-sdk">Backoffice SDK</a> ·
-  <a href="https://github.com/selldone/vendor-sdk">Vendor SDK</a> ·
-  <a href="https://github.com/selldone/community-sdk">Community SDK</a> ·
-  <a href="https://github.com/selldone/core">Core</a> ·
-  <b><a href="https://github.com/selldone/cli">CLI</a></b> ·
-  <a href="https://github.com/selldone/translate">Translate</a>
-</p>
+# Selldone CLI
 
-## Overview
+Build a custom storefront on your computer, upload a version to [Selldone](https://selldone.com) and preview it with your own products. You control the storefront, including the cart and checkout experience. Selldone manages your catalog, customers, orders and payments.
 
-**Selldone CLI** (`selldone-cli` on npm, `selldone` on your command line) is the deployment tool for custom storefronts
-on **Selldone® Business OS**. Run it in the root of your storefront project and it signs you in with your Selldone
-account, checks your `manifest.json`, builds the project, packages the build output as a ZIP file and uploads it to
-Selldone as a new Layout version.
-
-A **Layout** is a custom storefront web app that runs on Selldone. It lets you change the look and behavior of an
-online shop while Selldone keeps running the backend: products, baskets, payments, customers and more. The fastest way
-to start a Layout is the open-source [Storefront](https://github.com/selldone/storefront) project, and the CLI can clone
-and prepare it for you.
-
-Use Selldone CLI if you are a front-end developer, agency or theme designer who builds storefronts for Selldone shops
-and wants a repeatable, one-command release process. After a deployment, you manage your Layouts in the
-[Selldone Layouts dashboard](https://selldone.com/developer/layouts).
-
-> [!TIP]
-> The CLI is updated often. Update it each time you start working with it:
->
-> ```shell
-> npm update -g selldone-cli
-> ```
-
-![Selldone Business OS Dev Kit](_docs/images/dev-kit.jpg)
-
-## Key features
-
-- **Interactive menu** — run `selldone` and choose New, Deploy, Layouts, Login, Logout or Exit.
-- **One-step deploy** — `selldone deploy` builds and uploads a new Layout version in one command.
-- **Secure sign-in** — OAuth2 login in your browser with a local callback on `http://localhost:3777/callback`.
-- **Two-factor authentication** — asks for your six-digit 2FA code when your account requires it.
-- **Manifest checks** — validates the `package`, `version`, `name`, `storefront` and `backoffice` fields before building.
-- **Version control** — asks Selldone to confirm the version is new before uploading, so every release is unique.
-- **Build and ZIP** — runs your `build-production` script with npm or yarn and packages `dist/app/`.
-- **Upload with progress** — uploads `dist.zip` with a progress bar and prints a link to the Layout dashboard.
-- **Project scaffolding** — the **New** action clones the Storefront project and writes a fresh `manifest.json`.
-- **Packaging skill for coding agents** — a bundled skill with the Layout artifact contract, bundler recipes and validators.
-
-## Screenshots
-
-[![Watch the Selldone CLI tutorial](_docs/images/selldone-cli-video-cover.png)](https://youtu.be/UBwjxznQz0U)
-
-| Run `selldone` | Successful deployment |
-|---|---|
-| ![Run selldone cli screenshot](_docs/images/run-selldone-cli.png) | ![Success deploy message](_docs/images/success-deploy-message.png) |
+**Your first private layout is free by default.** It belongs to your account. Keep the same `package` to publish new versions and reuse the layout across the shops you manage. You decide when each shop switches versions.
 
 ## Quick start
 
-**Requirements**
+Use Node.js **24.12.0 or later** for the [reference Storefront](https://github.com/selldone/storefront). Install or update the CLI with npm.
 
-- Node.js 14 or later (see `engines` in `package.json`) and npm or yarn.
-- A Selldone account. Your [first private Layout is free](#free-layout-and-account-limits).
-- A front-end project with a `manifest.json` in its root and a `build-production` script that writes `dist/app/shop.js`.
-  The [Storefront](https://github.com/selldone/storefront) project already has both.
+```sh
+npm install -g selldone-cli@latest
+selldone --version
+```
 
-**Install and deploy**
+| Starting point | Next step |
+| --- | --- |
+| I have a storefront project | Open the folder containing `manifest.json` and `package.json`. Check the [build output](#build-output-requirements). |
+| I need a starter | Install [Git](https://git-scm.com/downloads) and [GitHub CLI](https://cli.github.com/), sign in with `gh auth login`, then run `selldone` and choose **New project**. Enter the new folder with `cd storefront`. [Follow the setup guide](https://github.com/selldone/cli/wiki/Getting-Started). |
+| I want to start with a prompt | Pick an [official example](https://selldone.com/custom-layouts), copy its prompt and follow the [AI and MCP walkthrough](https://github.com/selldone/cli/wiki/AI-and-MCP). |
 
-```shell
-# 1. Install the CLI globally
-npm install -g selldone-cli
+Run `selldone` to open the menu. Use the arrow keys to select an action and press Enter. **Deploy** is selected by default.
 
-# 2. Go to your storefront project (the folder that contains manifest.json)
-cd my-storefront
+![Selldone CLI menu with New project, Deploy, Layouts, Sign out and Exit](_docs/images/run-selldone-cli.png)
 
-# 3. Open the interactive menu and choose "Deploy" ...
-selldone
+## Deploy your first layout
 
-# ... or deploy directly
+From the storefront project root, run the shortcut for **Deploy**.
+
+```sh
 selldone deploy
 ```
 
-If you are not signed in yet, the CLI opens your browser to sign in. It then asks you to confirm the Layout name and
-version, builds, uploads and finally prints a link such as `https://selldone.com/developer/layouts/<layout_id>`.
+<details>
+<summary>See what to check before you type yes</summary>
 
-## Usage
+![The CLI asks for confirmation of the layout name, package and version](_docs/images/confirm-layout.png)
 
-### Installation options
+Check the account and package ID carefully. A new package takes another layout slot. To fix a field, type `no`, edit `manifest.json` and start again.
 
-| Method | Command |
-|---|---|
-| Global (recommended) | `npm install -g selldone-cli` |
-| Local dev dependency (npm) | `npm install selldone-cli --save-dev` |
-| Local dev dependency (yarn) | `yarn add selldone-cli --dev` |
-| Update | `npm update -g selldone-cli` |
+</details>
 
-### Commands
+1. **Check layout.** Sign in as the layout owner. Review the name, package and version. Type `yes` to continue or `no` to cancel.
+2. **Build storefront.** The CLI runs your `build-production` script using npm or Yarn.
+3. **Package files.** It writes `dist.zip` from `dist/app/`. A top-level `dist/index.html` stays on your computer.
+4. **Upload to Selldone.** Wait for **Upload accepted**, then open the printed layout link.
 
-| Command | Description |
-|---|---|
-| `selldone` | Opens the interactive menu. |
-| `selldone deploy` | Builds and deploys the project in the current folder (same as **Deploy** in the menu). |
-| `selldone --debug` | Opens the menu in debug mode. This mode is for Selldone platform development against a local backend; see [Debug mode](https://github.com/selldone/cli/wiki/Commands#debug-mode). |
+![The sample build completes, dist.zip uploads, and the CLI shows the accepted package and version](_docs/images/success-deploy-message.png)
 
-Actions in the interactive menu:
+**What shoppers see changes when you save a layout selection.** Wait for the version to show **Ready** in [Developer → Layouts](https://selldone.com/developer/layouts). In your shop, open **Settings → Domain → Storefront → Default layout**, choose **Change layout → My layouts**, select the version and preview it. Check a product, cart and checkout on mobile before saving.
 
-| Action | Shown when | What it does |
-|---|---|---|
-| **New** | Always | Creates a new Layout project from [selldone/storefront](https://github.com/selldone/storefront) in a `storefront` folder. |
-| **Deploy** | Always (default) | Builds and uploads the Vue storefront Layout in the current folder. |
-| **Layouts** | Signed in | Lists the Layouts in your account (package, name, verified, penalty, stable and beta versions, created date). |
-| **Logout** | Signed in | Removes the saved access token from your computer. |
-| **Login** | Signed out | Signs in to your Selldone account. |
-| **Exit** | Always | Closes the CLI. |
+[See the dashboard screenshots](https://selldone.com/help/222-preview-and-apply-a-custom-storefront-layout) · [Change just one address or roll back](https://github.com/selldone/cli/wiki/Preview-and-Rollback)
 
-### What happens during a deployment
-
-1. **Authentication.** If a saved token exists, the CLI checks the 2FA status with it. Otherwise it starts the browser
-   login (see [Authentication flow](#authentication-flow)).
-2. **Manifest and version.** The CLI validates `manifest.json` and checks whether this package and version are available.
-3. **Confirmation.** Review the name, package and version, then type `yes`.
-4. **Build.** The CLI runs `npm run build-production` or `yarn run build-production`. If needed, it asks which to use.
-5. **Package.** Only `dist/app/` goes into `dist.zip`. Other output, including `dist/index.html`, stays local.
-6. **Upload.** Selldone checks ownership and available capacity. A rejected upload exits with a nonzero status.
-7. **Activate.** Open the printed Layout link and wait for **Ready**. Preview the version, then select it in each
-   shop where you want it to run. Uploading alone does not switch your shop to that version.
+## Prepare your project
 
 ### manifest.json
 
-The CLI reads the project’s `manifest.json` and sends the confirmed release fields with the ZIP.
+Choose your own unique package ID the first time. The screenshots use a sample account with an existing package.
 
 ```json
 {
-  "package": "my-custom-storefront",
-  "version": "1.0.0",
-  "name": "My Custom Storefront",
+  "package": "linen-studio-store",
+  "name": "Linen Studio",
+  "version": "1.0.2",
   "description": null,
   "storefront": true,
   "backoffice": false
 }
 ```
 
-| Field | Rule checked by the CLI before building | Rule checked by the server |
-|---|---|---|
-| `package` | Lowercase letters and digits, optionally separated by single hyphens | 12–64 characters. Keep this ID across releases. |
-| `version` | Lowercase letters and digits, optionally separated by single dots or hyphens | 1–64 characters. Use a fresh version for each upload. |
-| `name` | Required | 8–255 characters |
-| `description` | — | String or `null` |
-| `storefront` | At least one of `storefront` or `backoffice` must be `true` | Boolean, required |
-| `backoffice` | At least one of `storefront` or `backoffice` must be `true` | Boolean, required |
-
-For example, after deploying `my-custom-storefront` at `1.0.0`, change only `version` to `1.0.1` for the next release.
+Use 12–64 characters for `package`, including any hyphens. Use lowercase letters and digits with single hyphens between groups. Keep it unchanged. For the next upload, change `version` from `1.0.2` to an unused value such as `1.0.3`. See the [complete manifest rules](https://github.com/selldone/cli/wiki/Deployment-Workflow#manifestjson).
 
 ### Build output requirements
 
 ```text
-dist/
-└── app/
-    ├── shop.js     # nonempty ES-module entry that mounts into #app
-    ├── shop.css    # primary stylesheet
-    └── js/         # optional chunks
+storefront/
+├── manifest.json
+├── package.json
+└── dist/
+    └── app/
+        ├── shop.js       Main browser module
+        ├── shop.css      Main stylesheet
+        └── js/           Optional lazy chunks
 ```
 
-The ZIP starts at `app/` and must fit within 50 MiB. Keep assets and dynamic imports relative to the bundle.
-If the build has no stylesheet, the CLI supplies an empty `app/shop.css` in the archive.
+Use relative asset paths. The CLI needs a nonempty `dist/app/shop.js` and adds an empty `app/shop.css` to the ZIP if the stylesheet is absent. Keep the ZIP within 50 MiB. If your build writes to `dist/<version>/`, follow the [Vite recipe and archive checks](https://github.com/selldone/cli/wiki/Packaging-Layouts).
 
-**Existing Storefront projects.** If the stock Vite config writes to `dist/<version>/`, change
-`const VERSION_DIR = manifest.version;` to `const VERSION_DIR = "app";` and change
-`base: baseURL,` to `base: IS_PRODUCTION ? "./" : baseURL,` in `vite.config.ts`.
-Run the build and check the paths above. The **New** action applies these edits to the matching stock template.
-Running `selldone deploy` leaves your build configuration untouched.
+### Free layout and account limits
 
-### Free Layout and account limits
+When **Layouts** shows **1 of 1 used**, keep your existing package ID in `manifest.json` and change only the version. You can try `1.0.2` on a second shop while the first stays on `1.0.1`. A different package uses a separate slot. [Premium](https://selldone.com/shuttle/wallet/subscriptions) increases the default allowance. Check your actual capacity in [Developer → Layouts](https://selldone.com/developer/layouts).
 
-Each account includes one private custom storefront Layout by default. You can upload new versions of that
-same package and assign it to multiple shops you manage. Versions and shop assignments do not use extra Layout slots.
-If you need separate packages, [Premium](https://selldone.com/shuttle/wallet/subscriptions) increases the default
-allowance. Selldone applies the quota set for your account when you upload.
+<details>
+<summary>See one free layout with two versions</summary>
 
-See [Build and deploy a private custom layout](https://selldone.com/help/220-build-and-deploy-a-private-custom-layout)
-for a walkthrough of the dashboard, AI-assisted development, release management and shop assignment.
+![One of one slot used by Linen Studio, with stable version 1.0.1 and beta version 1.0.2](_docs/images/layout-versions.png)
 
-### Coding-agent skill
+</details>
 
-In a checkout of the CLI repository, read
-[`package-selldone-storefront-layout`](https://github.com/selldone/cli/blob/master/.agents/skills/package-selldone-storefront-layout/SKILL.md) before building or
-packaging a storefront Layout. It defines the required build and ZIP structure and includes validation and packaging
-tools:
+> If an older CLI asks for Premium on your first layout, run `npm install -g selldone-cli@latest`. Version 1.0.17 fixed the check. Version 1.0.18 introduced the terminal view shown here.
 
-```shell
-# Validate the build folder before deploying
-python .agents/skills/package-selldone-storefront-layout/scripts/validate_layout_package.py dist --manifest manifest.json
+## Commands
 
-# Create a ZIP with an explicit app/ entry (only when you need the archive without deploying)
-python .agents/skills/package-selldone-storefront-layout/scripts/package_layout.py dist dist.zip --manifest manifest.json
-```
+| Command | Result |
+| --- | --- |
+| `selldone` | Open the interactive menu for projects, deployment, layouts and sign-in. |
+| `selldone deploy` | Check, build, package and upload from the current project. |
+| `selldone --version` | Print the installed CLI version. |
+| `selldone --help` or `selldone deploy --help` | Read help without starting a deployment. |
 
-The scripts need Python 3.8 or later and use only the standard library.
+## Build with AI
 
-## Layout deployment API
+Open the [Storefront source](https://github.com/selldone/storefront) in a coding assistant and [connect your shop](https://selldone.com/mcp). Copy a prompt from an [official layout](https://selldone.com/custom-layouts) or describe the checkout you want. For example, try this in a local project.
 
-The CLI checks that the requested version is available before uploading the built Layout. Both requests include
-`Authorization: Bearer <access_token>` and `Accept: application/json`.
+> Let buyers choose pickup or delivery before entering an address. Show only options my shop supports. Keep the existing cart and pricing, test both paths on mobile and show me a preview before uploading.
 
-| Action | Endpoint | Content type | Required backend scope |
-| --- | --- | --- | --- |
-| Check version | `POST https://api.selldone.com/developer/layouts/check-version` | `application/json` | `SCOPE_SELLDONE_DEVELOPER_READ` |
-| Upload deployment | `POST https://api.selldone.com/developer/layouts/deploy` | `multipart/form-data` | `SCOPE_SELLDONE_DEVELOPER_WRITE` |
-
-### 1. Check version
-
-The request body contains:
-
-| Field | Type | Validation |
-| --- | --- | --- |
-| `package` | string | 12–64 characters matching `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
-| `version` | string | 1–64 characters matching `^[a-z0-9]+(?:[-.][a-z0-9]+)*$` |
-
-```json
-{
-  "package": "my-custom-storefront",
-  "version": "1.0.0"
-}
-```
-
-When the version is available, the HTTP `200` response is:
-
-```json
-{
-  "success": true,
-  "version": "1.0.0",
-  "layout": null
-}
-```
-
-`layout` contains the existing Layout object when the package already exists, or `null` for a new package. A duplicate
-version returns an application-level error response:
-
-```json
-{
-  "error": true,
-  "error_msg": "Version is duplicated! Please change the version in the 'manifest.json' and try again.",
-  "layout": {}
-}
-```
-
-The shown API implementation also returns the duplicate result with HTTP `200`; consumers must therefore check
-`success` or `error` in the response body. Invalid parameters return HTTP `422` validation errors.
-
-### 2. Upload deployment
-
-The upload request is `multipart/form-data`. Let the HTTP client generate the multipart boundary.
-
-| Part | Type | Validation |
-| --- | --- | --- |
-| `manifest` | text containing JSON | Required and must contain valid JSON |
-| `file` | ZIP file | Required; ZIP MIME type; maximum `51,200 KiB` (50 MiB); must pass the ClamAV scan |
-
-The decoded `manifest` JSON uses this schema:
-
-| Field | Type | Validation |
-| --- | --- | --- |
-| `package` | string | 12–64 characters matching `^[a-z0-9]+(?:-[a-z0-9]+)*$` |
-| `version` | string | 1–64 characters matching `^[a-z0-9]+(?:[-.][a-z0-9]+)*$` |
-| `name` | string | Required; 8–255 characters |
-| `description` | string or `null` | Optional; include it as `null` when there is no description |
-| `storefront` | boolean | Required |
-| `backoffice` | boolean | Required |
-
-```json
-{
-  "package": "my-custom-storefront",
-  "version": "1.0.0",
-  "name": "Example Layout",
-  "description": null,
-  "storefront": true,
-  "backoffice": false
-}
-```
-
-Set at least one of `storefront` or `backoffice` to `true`. Keep build settings such as `deploy_server` and `deploy_path` local.
-
-A successful upload returns HTTP `200`:
-
-```json
-{
-  "success": true,
-  "message": "Layout uploaded successfully!",
-  "layout": {},
-  "deploy": {
-    "layout_id": 123
-  }
-}
-```
-
-The CLI uses `deploy.layout_id` to print the management URL. Upload acceptance and release readiness are separate.
-Check the returned `success` and `error` fields even on HTTP `200`. Invalid fields may produce HTTP `422`.
-A quota error when creating another package does not prevent uploading a new version of your existing Layout.
-
-## Authentication flow
-
-Running `selldone` and choosing **Login**, or deploying without a saved token, starts the following OAuth2 flow:
-
-| Step | Request | Input | Output used by the CLI |
-| --- | --- | --- | --- |
-| 1. Browser login | `GET https://selldone.com/developers/login?state=<state>` | `state`: a random, URL-safe 64-character value generated by the CLI | Redirect to `http://localhost:3777/callback?code=<authorization_code>` |
-| 2. Token exchange | `POST https://selldone.com/oauth/token` | JSON: `{ "grant_type": "authorization_code", "client_id": 6663, "redirect_uri": "http://localhost:3777/callback", "code": "<authorization_code>", "code_verifier": "<state>" }` | `{ "access_token": "..." }` (other fields are ignored) |
-| 3. 2FA status | `GET https://api.selldone.com/security/2fa/check` | `Authorization: Bearer <access_token>` | JSON containing `has_2fa` and, when authentication is complete, `user` |
-| 4. 2FA verification (when required) | `POST https://api.selldone.com/auth/2fa` | Bearer token plus JSON: `{ "code": "<6-digit-code>" }` | `{ "success": true, "user": { ... } }` on success |
-
-The CLI listens on `http://localhost:3777/callback` during login. If the 2FA status response already contains `user`, login completes immediately. Otherwise, the CLI asks for a six-digit numeric 2FA code and verifies it; the access token is persisted only after that verification succeeds. The token is stored in `~/.selldone-dev/.persist` (or `.persist-debug` in debug mode), and **Logout** clears it. If the 2FA status check fails, the saved token is cleared and the browser login flow starts again.
-
-The **Layouts** action uses the same token to call `GET https://api.selldone.com/developer/layouts`.
+Follow [AI and MCP](https://github.com/selldone/cli/wiki/AI-and-MCP) for complete prompts and [offline package checks](https://github.com/selldone/cli/wiki/Packaging-Layouts#optional-python-tools) for the build. Use the CLI or the [deployment API](https://github.com/selldone/cli/wiki/Layout-Deployment-API) to send the ZIP.
 
 ## Documentation
 
-The full guide lives in the [wiki](https://github.com/selldone/cli/wiki).
+| Task | Guide |
+| --- | --- |
+| Start from a working Vue storefront | [Getting started](https://github.com/selldone/cli/wiki/Getting-Started) · [Reference storefront](https://selldone.com/help/193-using-the-selldone-genesis-reference-storefront) |
+| Sign in, switch accounts or use a narrow terminal | [Authentication](https://github.com/selldone/cli/wiki/Authentication) · [Commands](https://github.com/selldone/cli/wiki/Commands) |
+| Understand versioning and capacity | [Deployment workflow](https://github.com/selldone/cli/wiki/Deployment-Workflow) |
+| Fix a missing entry or test a ZIP | [Packaging layouts](https://github.com/selldone/cli/wiki/Packaging-Layouts) |
+| Use Codex with a connected shop | [AI and MCP](https://github.com/selldone/cli/wiki/AI-and-MCP) · [Selldone MCP](https://selldone.com/mcp) |
+| Preview a release, reuse it or switch back | [Preview and rollback](https://github.com/selldone/cli/wiki/Preview-and-Rollback) |
+| Integrate your own release tool | [Layout deployment API](https://github.com/selldone/cli/wiki/Layout-Deployment-API) |
+| Diagnose an error | [FAQ and troubleshooting](https://github.com/selldone/cli/wiki/FAQ) |
 
-| Page | What you'll learn |
-|---|---|
-| [Home](https://github.com/selldone/cli/wiki) | What the CLI is and where it fits. |
-| [Getting Started](https://github.com/selldone/cli/wiki/Getting-Started) | Install the CLI, create a project and deploy your first Layout. |
-| [Commands](https://github.com/selldone/cli/wiki/Commands) | Every command and menu action, plus debug mode. |
-| [Deployment Workflow](https://github.com/selldone/cli/wiki/Deployment-Workflow) | Each step of a deployment and the manifest rules. |
-| [Packaging Layouts](https://github.com/selldone/cli/wiki/Packaging-Layouts) | The required build and ZIP structure, bundler settings and validators. |
-| [Authentication](https://github.com/selldone/cli/wiki/Authentication) | OAuth2 login, 2FA and where the token is stored. |
-| [Layout Deployment API](https://github.com/selldone/cli/wiki/Layout-Deployment-API) | The check-version and deploy endpoints in detail. |
-| [FAQ](https://github.com/selldone/cli/wiki/FAQ) | Answers to common questions and errors. |
+## Related projects
 
-## How it fits in the ecosystem
-
-Selldone CLI is the release step of the ecosystem. You build a storefront with the
-[Storefront](https://github.com/selldone/storefront) app, the [Storefront SDK](https://github.com/selldone/storefront-sdk),
-[Components](https://github.com/selldone/components) and the [Page Builder](https://github.com/selldone/pagebuilder),
-then the CLI ships the result to Selldone Business OS, where it is served as a Layout for your shops.
-
-<a href="https://github.com/selldone#ecosystem">
-  <img src="https://raw.githubusercontent.com/selldone/.github/main/profile/assets/selldone-ecosystem.jpg" alt="Selldone open-source ecosystem" width="100%">
-</a>
-
-### Related projects
-
-| Project | Why it matters here |
-|---|---|
-| [Storefront](https://github.com/selldone/storefront) | Production-ready Vue 3 + Vite storefront; the project the CLI deploys and scaffolds. |
-| [Storefront SDK](https://github.com/selldone/storefront-sdk) | Customer-facing API client (`window.$storefront`) used inside a Layout. |
-| [Components](https://github.com/selldone/components) | Pre-built Vue 3 commerce components for storefront and backoffice. |
-| [Page Builder](https://github.com/selldone/pagebuilder) | Visual drag-and-drop page builder; pages stored as structured JSON. |
-| [Core](https://github.com/selldone/core) | Shared models, types, enums and helpers. |
-| [Storefront Playground](https://github.com/selldone/storefront-playground) | Minimal Storefront SDK starter. |
+The [Storefront](https://github.com/selldone/storefront) is the app you customize. It uses the [Storefront SDK](https://github.com/selldone/storefront-sdk) for shop data, [Components](https://github.com/selldone/components) for commerce UI and [Page Builder](https://github.com/selldone/pagebuilder) for editable pages. Browse the [Selldone open-source projects](https://github.com/selldone) for more examples.
 
 ## Contributing
 
-Contributions are welcome. Please read the organization
-[contributing guide](https://github.com/selldone/.github/blob/main/CONTRIBUTING.md) and
-[code of conduct](https://github.com/selldone/.github/blob/main/CODE_OF_CONDUCT.md), then fork the repository, make
-your changes and open a pull request.
+In a clone of this CLI repository, run the following to install dependencies, exercise the offline test suite and inspect the command list.
 
-Development notes:
-
-```shell
-# Run your local checkout as the global "selldone" command (dev mode)
-npm uninstall -g selldone-cli
-npm install -g .
-
-# Or run it without installing
-npm run deploy        # same as: node main.mjs
+```sh
+npm install
+npm test
+node main.mjs --help
 ```
 
-Maintainers publish the package to [npm](https://www.npmjs.com/package/selldone-cli) with `npm publish`.
+See the [contributing guide](https://github.com/selldone/.github/blob/main/CONTRIBUTING.md) and [code of conduct](https://github.com/selldone/.github/blob/main/CODE_OF_CONDUCT.md). [Report a reproducible issue](https://github.com/selldone/cli/issues) with your CLI version, operating system and a minimal example.
 
 ## Security
 
-Please do not report security vulnerabilities in public issues. Follow the
-[Selldone security policy](https://github.com/selldone/.github/blob/main/SECURITY.md) and email
-[security@selldone.com](mailto:security@selldone.com).
+Remove tokens, verification codes, customer data and private links from examples and screenshots. Report vulnerabilities privately via the [security policy](https://github.com/selldone/.github/blob/main/SECURITY.md) or [security@selldone.com](mailto:security@selldone.com).
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE.md) file for details.
-
----
-<p align="center"><sub>Part of the <a href="https://github.com/selldone">Selldone® Business OS</a> open-source ecosystem · <a href="https://selldone.com">selldone.com</a></sub></p>
+See [LICENSE.md](LICENSE.md).
