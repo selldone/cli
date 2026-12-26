@@ -50,6 +50,10 @@ From the storefront project root, run the shortcut for **Deploy**.
 selldone deploy
 ```
 
+If PowerShell blocks the npm script, run `selldone.cmd deploy` in the same folder.
+
+The CLI checks your saved sign-in before building. If the check times out or the service is unavailable, retry when the connection recovers. Your saved sign-in stays in place. If you need to sign in or enter a two-factor code, run the command in an interactive terminal. A script exits with an error when either step requires your input.
+
 <details>
 <summary>See what to check before you type yes</summary>
 
@@ -63,6 +67,8 @@ Check the account and package ID carefully. A new package takes another layout s
 2. **Build storefront.** The CLI runs your `build-production` script using npm or Yarn.
 3. **Package files.** It writes `dist.zip` from `dist/app/`. A top-level `dist/index.html` stays on your computer.
 4. **Upload to Selldone.** Wait for **Upload accepted**, then open the printed layout link.
+
+If the connection drops during upload, check the package and version in **Developer → Layouts** before retrying. The upload may have reached Selldone even if the CLI never received the response.
 
 ![The sample build completes, dist.zip uploads, and the CLI shows the accepted package and version](https://raw.githubusercontent.com/selldone/cli/ad7672078ec3377db5a399c19b05ee20c22a5f69/_docs/images/success-deploy-message.png)
 

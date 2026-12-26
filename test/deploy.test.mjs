@@ -25,13 +25,15 @@ const {default: deploy} = await import('../deploy.mjs');
 const {Package} = await import('../src/package.mjs');
 const {configureStorefrontBuild} = await import('../src/create-project/new-project.mjs');
 
-let user, check, upload, status, requests, submitted, archive;
+let user, authStatus, check, upload, status, requests, submitted, archive;
 const server = http.createServer(async (req, res) => {
     requests.push(req.url);
     assert.equal(req.headers.authorization, 'Bearer fixture');
     let body;
     if (req.url === '/auth') {
-        body = {user};
+        if (authStatus === 'reset') return req.socket.destroy();
+        res.statusCode = authStatus;
+        body = authStatus === 200 ? {user, has_2fa: user === null} : {error: true};
     } else if (req.url === '/verify') {
         const input = await new Response(req).json();
         body = input.code === '123456' ? {success: true, user: {name: 'Test shopper'}} : {success: false};
@@ -60,6 +62,7 @@ Config.SELLDONE_2FA_CHECK_URL = origin + '/auth';
 Config.SELLDONE_2FA_VERIFY_URL = origin + '/verify';
 Config.SELLDONE_API_CHECK_VERSION_URL = origin + '/check';
 Config.SELLDONE_API_UPLOAD_URL = origin + '/upload';
+const startLogin = Authentication.auth;
 Authentication.auth = () => assert.fail('Unexpected login retry');
 Authentication.setAccessToken('fixture');
 Package.SCRIPT_AGENT = 'npm';
@@ -87,6 +90,7 @@ beforeEach(() => {
     fs.writeFileSync('dist/app/shop.js', 'export default {}');
     fs.writeFileSync('manifest.json', JSON.stringify({...manifest, deploy_server: 'build-only', deploy_path: ''}));
     user = {premium: false};
+    authStatus = 200;
     Manifest.verifyWithUser = async () => true;
     requests = [];
     check = {success: true, layout: null};
@@ -156,6 +160,7 @@ for (const [label, code, body, expected] of [
     ['invalid manifest', 422, {name: ['Invalid name']}, /Invalid name/],
     ['forbidden', 403, {message: 'Permission denied'}, /Permission denied/],
     ['invalid response', 502, '<html>gateway</html>', /HTTP 502/],
+    ['incomplete upload response', 200, '{"success":', /Check this package and version/],
 ]) {
     test(label + ' fails once without reauthenticating or reporting success', async () => {
         status = code;
@@ -177,13 +182,73 @@ test('connection failures are reported without a second login', async () => {
         assert.equal(process.exitCode, 1);
         assert.deepEqual(requests, ['/auth', '/check']);
         assert.doesNotMatch(output.join(' '), /Upload accepted/);
+        assert.match(output.join(' '), /Check this package and version/);
     } finally {
         Config.SELLDONE_API_UPLOAD_URL = url;
         process.exitCode = 0;
     }
 });
 
+function terminal(t, enabled) {
+    for (const stream of [process.stdin, process.stdout]) {
+        const previous = Object.getOwnPropertyDescriptor(stream, 'isTTY');
+        Object.defineProperty(stream, 'isTTY', {configurable: true, value: enabled});
+        t.after(() => {
+            if (previous) Object.defineProperty(stream, 'isTTY', previous);
+            else delete stream.isTTY;
+        });
+    }
+}
+
+for (const status of ['reset', 403, 429, 503]) {
+    test(`sign-in check failure (${status}) keeps the saved login and stops before building`, async () => {
+        authStatus = status;
+        await deploy();
+        assert.equal(process.exitCode, 1);
+        process.exitCode = 0;
+        assert.equal(Authentication.getAccessToken(), 'fixture');
+        assert.equal(Authentication.USER, null);
+        assert.deepEqual(requests, ['/auth']);
+        assert.match(output.join(' '), /try again/);
+    });
+}
+
+test('only a rejected saved login starts a new sign-in', async t => {
+    authStatus = 401;
+    const login = t.mock.method(Authentication, 'auth', () => {});
+    await deploy();
+    assert.equal(login.mock.callCount(), 1);
+    assert.equal(Authentication.getAccessToken(), '');
+    assert.deepEqual(requests, ['/auth']);
+});
+
+test('a failed check during browser sign-in never restarts it or clears a previous login', async () => {
+    authStatus = 401;
+    await Authentication.check2FAStatus(() => assert.fail('Unexpected build'), true);
+    assert.equal(process.exitCode, 1);
+    process.exitCode = 0;
+    assert.equal(Authentication.getAccessToken(), 'fixture');
+});
+
+test('non-interactive runs stop before entering a code or opening a browser', async t => {
+    terminal(t, false);
+    t.mock.method(Authentication, 'auth', startLogin);
+    user = null;
+    await deploy();
+    assert.equal(process.exitCode, 1);
+    assert.match(output.join(' '), /Two-factor authentication required/);
+    assert.equal(Authentication.getAccessToken(), 'fixture');
+    process.exitCode = 0;
+    Authentication.logout();
+    await deploy();
+    assert.equal(process.exitCode, 1);
+    process.exitCode = 0;
+    assert.match(output.join(' '), /Sign-in required/);
+    assert.deepEqual(requests, ['/auth']);
+});
+
 test('the masked verification prompt requires six digits and server approval', async t => {
+    terminal(t, true);
     const {default: inquirer} = await import('inquirer');
     let code = '000000';
     t.mock.method(inquirer, 'prompt', async ([prompt]) => {

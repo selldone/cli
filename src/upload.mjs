@@ -34,6 +34,7 @@ export class Upload {
         const body = new PassThrough();
         formData.on('error', error => body.destroy(error));
         const finishProgress = uploadProgress(file, size);
+        const unconfirmed = 'Upload could not be confirmed. Check this package and version in Developer → Layouts before retrying.';
         let response;
         try {
             response = await fetch(Config.SELLDONE_API_UPLOAD_URL, {
@@ -47,6 +48,8 @@ export class Upload {
                     ...formData.getHeaders()
                 }
             });
+        } catch {
+            throw new Error(unconfirmed);
         } finally {
             finishProgress?.();
             file.destroy();
@@ -54,6 +57,7 @@ export class Upload {
         }
 
         const data = await response.json().catch(() => null);
+        if (!data && response.ok) throw new Error(unconfirmed);
         if (!response.ok || !data?.success || data.error) {
             const details = response.status === 422 ? Object.values(data?.errors || data || {}).find(Array.isArray)?.[0] : null;
             throw new Error(data?.error_msg || details || data?.message || `Upload failed (HTTP ${response.status}).`);

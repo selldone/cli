@@ -92,6 +92,11 @@ export class Authentication {
      * Start OAuth2 Authentication Process
      */
     static auth(callback) {
+        if (!process.stdin.isTTY || !process.stdout.isTTY) {
+            failure('Sign-in required.', 'Run selldone deploy in an interactive terminal.');
+            process.exitCode = 1;
+            return;
+        }
 
         // Step 1: Start OAuth2 Authentication Process
         info('Sign in to Selldone in your browser.');
@@ -137,7 +142,7 @@ export class Authentication {
                             Authentication.setAccessToken(data.access_token)
                             if (callback)
                                 await callback()
-                        });
+                        }, true);
                         if (!res.headersSent) res.send(Html.HtmlOut('Sign-in did not finish. Check your terminal.', '#D32F2F'));
                     } else {
                         failure('Sign-in failed.', 'Run selldone and choose Sign in to try again.');
@@ -170,19 +175,29 @@ export class Authentication {
      * @return {Promise<void>}
      */
 
-    static async check2FAStatus(callback) {
+    static async check2FAStatus(callback, signingIn = false) {
         info('Checking sign-in...');
+        this.USER = null;
 
         let data;
         try {
             data = await Server.GetRequest(Config.SELLDONE_2FA_CHECK_URL);
-        } catch {
-            info('Could not verify the saved session. Please sign in again.');
-            this.logout();
-            return Authentication.auth(callback);
+        } catch (error) {
+            if (error?.httpStatus === 401 && !signingIn) {
+                this.logout();
+                return this.auth(callback);
+            }
+            failure('Could not verify sign-in.', 'Check your connection and try again.');
+            process.exitCode = 1;
+            return;
         }
 
-        if (!data.user) return this.verify2FACode(callback);
+        if (data?.has_2fa === true && !data.error && !data.user) return this.verify2FACode(callback);
+        if (data?.error || !data?.user || typeof data.user !== 'object' || Array.isArray(data.user)) {
+            failure('Unexpected sign-in response.', 'Try again.');
+            process.exitCode = 1;
+            return;
+        }
         this.USER = data.user;
         if (callback) await callback();
     }
@@ -192,6 +207,11 @@ export class Authentication {
      * @return {Promise<void>}
      */
     static async verify2FACode(callback) {
+        if (!process.stdin.isTTY || !process.stdout.isTTY) {
+            failure('Two-factor authentication required.', 'Run selldone deploy in an interactive terminal.');
+            process.exitCode = 1;
+            return;
+        }
         const {default: inquirer} = await import('inquirer');
         const {code} = await inquirer.prompt([{
             type: 'password',

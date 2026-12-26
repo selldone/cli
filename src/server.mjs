@@ -34,7 +34,7 @@ export class Server {
         if (response.ok) {
             return data;
         } else {
-            throw data;
+            throw {...data, httpStatus: response.status};
         }
     }
 
