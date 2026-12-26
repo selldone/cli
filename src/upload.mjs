@@ -18,6 +18,7 @@ import {Authentication} from "./authentication.mjs";
 import fs from "fs";
 import FormData from 'form-data';
 import {PassThrough} from 'node:stream';
+import {createHash} from 'node:crypto';
 
 export class Upload {
     // ━━━━━━━━━━━━━━━━━━━━━━ Build & Upload to Selldone ━━━━━━━━━━━━━━━━━━━━━━
@@ -26,6 +27,8 @@ export class Upload {
         step(4, 'Upload to Selldone');
         const formData = new FormData();
         const size = fs.statSync(Config.BUILD_ZIP_PATH).size;
+        const digest = createHash('sha256');
+        for await (const chunk of fs.createReadStream(Config.BUILD_ZIP_PATH)) digest.update(chunk);
         const file = fs.createReadStream(Config.BUILD_ZIP_PATH);
         formData.append('file', file, {knownLength: size});
         formData.append('manifest', JSON.stringify(manifest));
@@ -34,7 +37,7 @@ export class Upload {
         const body = new PassThrough();
         formData.on('error', error => body.destroy(error));
         const finishProgress = uploadProgress(file, size);
-        const unconfirmed = 'Upload could not be confirmed. Check this package and version in Developer → Layouts before retrying.';
+        const unconfirmed = 'Upload could not be confirmed. Check this package and version in Developer → Layouts or run selldone deploy again with the same manifest and build.';
         let response;
         try {
             response = await fetch(Config.SELLDONE_API_UPLOAD_URL, {
@@ -44,6 +47,7 @@ export class Upload {
                 headers: {
                     'Authorization': `Bearer ${Authentication.ACCESS_TOKEN}`,
                     'Accept': 'application/json',
+                    'Idempotency-Key': digest.digest('hex'),
                     'Content-Length': String(formData.getLengthSync()),
                     ...formData.getHeaders()
                 }

@@ -50,8 +50,10 @@ export default class Manifest {
         field('Layout', name);
         field('Package', manifest.package);
         field('Version', version);
-        await Api.checkVersion(manifest.package, version);
-        const confirmed = await this.verifyWithUser('Upload version? (yes/no) ');
+        const {retry} = await Api.checkVersion(manifest.package, version);
+        const confirmed = await this.verifyWithUser(retry
+            ? 'Version already registered. Rebuild and retry the identical upload? (yes/no) '
+            : 'Upload version? (yes/no) ');
         if (!confirmed) {
             info('Deployment cancelled.');
             return null;

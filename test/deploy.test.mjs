@@ -2,7 +2,7 @@ import test, {after, beforeEach} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
-import {randomBytes} from 'node:crypto';
+import {createHash, randomBytes} from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -50,6 +50,8 @@ const server = http.createServer(async (req, res) => {
         assert.equal(file.type, 'application/zip');
         archive = Buffer.from(await file.arrayBuffer());
         assert.ok(Number(req.headers['content-length']) > archive.length);
+        assert.equal(req.headers['idempotency-key'], createHash('sha256').update(archive).digest('hex'));
+        if (upload === 'interrupt') return req.socket.destroy();
         res.statusCode = status;
         body = upload;
     }
@@ -269,6 +271,35 @@ test('the masked verification prompt requires six digits and server approval', a
     assert.equal(process.exitCode, 0);
     assert.deepEqual(requests, ['/auth', '/verify', '/check', '/upload']);
     assert.doesNotMatch(output.join(' '), /000000|123456/);
+});
+
+test('retry after losing the response preserves the upload across timestamp changes', async () => {
+    fs.rmSync('dist/app/shop.css', {force: true});
+    upload = 'interrupt';
+    await deploy();
+    assert.equal(process.exitCode, 1);
+    assert.match(output.join(' '), /selldone deploy again/);
+    const original = archive;
+
+    process.exitCode = 0;
+    check = {error: true, code: 19014, can_retry: true, layout: {package: manifest.package}};
+    upload = {success: true, deploy: {layout_id: 42}};
+    fs.utimesSync('dist/app/shop.js', 1680000000, 1680000000);
+    let prompt;
+    Manifest.verifyWithUser = async message => { prompt = message; return true; };
+    await deploy();
+    assert.match(prompt, /already registered/);
+    assert.equal(process.exitCode, 0, output.join(' '));
+    assert.deepEqual(archive, original);
+    assert.deepEqual(requests, ['/auth', '/check', '/upload', '/auth', '/check', '/upload']);
+
+    fs.writeFileSync('dist/app/shop.js', 'export default {changed:true}');
+    upload = {error: true, error_msg: 'Version already exists.'};
+    await deploy();
+    assert.equal(process.exitCode, 1);
+    process.exitCode = 0;
+    assert.notDeepEqual(archive, original);
+    assert.match(output.join(' '), /Version already exists/);
 });
 
 test('duplicate versions stop before confirmation', async () => {

@@ -68,7 +68,7 @@ Check the account and package ID carefully. A new package takes another layout s
 3. **Package files.** It writes `dist.zip` from `dist/app/`. A top-level `dist/index.html` stays on your computer.
 4. **Upload to Selldone.** Wait for **Upload accepted**, then open the printed layout link.
 
-If the connection drops during upload, check the package and version in **Developer → Layouts** before retrying. The upload may have reached Selldone even if the CLI never received the response.
+If the connection drops during upload, run `selldone deploy` again from the same project with the same manifest and build. If the version is already registered, the CLI asks whether to retry. Selldone compares the ZIP and manifest with the original upload and returns the existing version on an exact match. An interrupted upload that never reached Selldone completes as a new submission. If your build output changed, check **Developer → Layouts** and use a new version for the changed build.
 
 ![The sample build completes, dist.zip uploads, and the CLI shows the accepted package and version](https://raw.githubusercontent.com/selldone/cli/ad7672078ec3377db5a399c19b05ee20c22a5f69/_docs/images/success-deploy-message.png)
 

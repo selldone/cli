@@ -50,12 +50,14 @@ export default class Zip {
         // Include only the app tree. Vite also generates a top-level index.html for local use.
         const archive = new yazl.ZipFile();
         archive.on('error', error => archive.outputStream.destroy(error));
-        archive.addEmptyDirectory('app/');
+        // Keep the ZIP identical across rebuilds when only file timestamps or permissions change.
+        const timestamps = {mtime: new Date(2000, 0, 1), forceDosTimestamp: true};
+        archive.addEmptyDirectory('app/', timestamps);
         if (!files.includes('dist/app/shop.css')) {
-            archive.addBuffer(Buffer.alloc(0), 'app/shop.css');
+            archive.addBuffer(Buffer.alloc(0), 'app/shop.css', timestamps);
         }
-        for (const path of files) {
-            archive.addFile(path, path.slice('dist/'.length), {compressionLevel: 9});
+        for (const path of files.sort()) {
+            archive.addFile(path, path.slice('dist/'.length), {...timestamps, mode: 0o100644, compressionLevel: 9});
         }
 
         archive.end();

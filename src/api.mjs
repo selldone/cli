@@ -18,8 +18,12 @@ import Config from "./config.mjs";
 export class Api {
     static async checkVersion(packageName, version) {
         const data = await Server.PostRequest(Config.SELLDONE_API_CHECK_VERSION_URL, {package: packageName, version});
+        if (data?.error && data.code === 19014 && data.can_retry === true && data.layout?.package === packageName) {
+            return {retry: true};
+        }
         if (!data?.success || data.error) {
             throw new Error(data?.error_msg || data?.message || 'Could not verify the layout version.');
         }
+        return {retry: false};
     }
 }
